@@ -1,7 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/auth_onboarding/presentation/bloc/auth_onboarding_bloc.dart';
+import '../../features/auth_onboarding/presentation/pages/invite_code_page.dart';
+import '../../features/auth_onboarding/presentation/pages/location_permission_page.dart';
+import '../../features/auth_onboarding/presentation/pages/profile_setup_page.dart';
+import '../../features/auth_onboarding/presentation/pages/sign_in_page.dart';
+import '../../features/auth_onboarding/presentation/pages/splash_page.dart';
+import '../../features/auth_onboarding/presentation/pages/welcome_page.dart';
 import '../../shared/widgets/app_bottom_nav_shell.dart';
+import '../di/injection_container.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import 'app_routes.dart';
@@ -12,70 +21,55 @@ abstract final class AppRouter {
       GlobalKey<NavigatorState>(debugLabel: 'root');
 
   static GoRouter createRouter({
-    String initialLocation = AppRoutes.nearby,
+    String initialLocation = AppRoutes.splash,
   }) {
     return GoRouter(
       navigatorKey: rootNavigatorKey,
       initialLocation: initialLocation,
       routes: [
-        // Onboarding routes (populated in feat/auth-onboarding)
-        GoRoute(
-          path: AppRoutes.splash,
-          name: 'splash',
-          builder: (context, state) => const _RoutePlaceholder(
-            title: 'Approachable',
-            subtitle: 'Splash screen',
-            dark: true,
+        // Auth & Onboarding flow sharing one AuthOnboardingBloc
+        ShellRoute(
+          builder: (context, state, child) => BlocProvider<AuthOnboardingBloc>(
+            create: (_) => sl<AuthOnboardingBloc>(),
+            child: child,
           ),
-        ),
-        GoRoute(
-          path: AppRoutes.welcome,
-          name: 'welcome',
-          builder: (context, state) => const _RoutePlaceholder(
-            title: 'Welcome',
-            subtitle: 'Onboarding entry',
-            dark: true,
-          ),
-        ),
-        GoRoute(
-          path: AppRoutes.signIn,
-          name: 'signIn',
-          builder: (context, state) => const _RoutePlaceholder(
-            title: 'Sign In',
-            subtitle: 'Auth flow',
-          ),
-        ),
-        GoRoute(
-          path: AppRoutes.inviteCode,
-          name: 'inviteCode',
-          builder: (context, state) => const _RoutePlaceholder(
-            title: 'Invite Code',
-            subtitle: 'Invite redemption',
-          ),
-        ),
-        GoRoute(
-          path: AppRoutes.signUp,
-          name: 'signUp',
-          builder: (context, state) => const _RoutePlaceholder(
-            title: 'Sign Up',
-            subtitle: '18+ DOB & account creation',
-          ),
-        ),
-        GoRoute(
-          path: AppRoutes.profileSetup,
-          name: 'profileSetup',
-          builder: (context, state) => const _RoutePlaceholder(
-            title: 'Profile Setup',
-            subtitle: 'Photo, vibes & bio',
-          ),
-        ),
-        GoRoute(
-          path: AppRoutes.locationPermission,
-          name: 'locationPermission',
-          builder: (context, state) => const _RoutePlaceholder(
-            title: 'Location Permission',
-            subtitle: 'Privacy-first live tracking prompt',
-          ),
+          routes: [
+            GoRoute(
+              path: AppRoutes.splash,
+              name: 'splash',
+              builder: (context, state) => const SplashPage(),
+            ),
+            GoRoute(
+              path: AppRoutes.welcome,
+              name: 'welcome',
+              builder: (context, state) => const WelcomePage(),
+            ),
+            GoRoute(
+              path: AppRoutes.signIn,
+              name: 'signIn',
+              builder: (context, state) => const SignInPage(),
+            ),
+            GoRoute(
+              path: AppRoutes.inviteCode,
+              name: 'inviteCode',
+              builder: (context, state) => const InviteCodePage(),
+            ),
+            GoRoute(
+              path: AppRoutes.signUp,
+              name: 'signUp',
+              builder: (context, state) => const SignInPage(isSignUp: true),
+            ),
+            GoRoute(
+              path: AppRoutes.profileSetup,
+              name: 'profileSetup',
+              builder: (context, state) => const ProfileSetupPage(),
+            ),
+            GoRoute(
+              path: AppRoutes.locationPermission,
+              name: 'locationPermission',
+              builder: (context, state) => const LocationPermissionPage(),
+            ),
+          ],
         ),
 
         // Main 5-Tab Shell
