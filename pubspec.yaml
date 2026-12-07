@@ -62,6 +62,7 @@ flutter:
 
   assets:
     - assets/icons/
+    - assets/welcome_screens/
 
   fonts:
     - family: BodoniModa
