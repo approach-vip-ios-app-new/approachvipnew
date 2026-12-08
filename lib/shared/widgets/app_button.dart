@@ -48,11 +48,17 @@ class AppButton extends StatelessWidget {
       AppButtonVariant.blue => (AppColors.white, AppColors.blue, null),
     };
 
+    final disabled = onPressed == null;
+    final effectiveBg =
+        disabled && variant == AppButtonVariant.dark
+            ? AppColors.ink.withValues(alpha: 0.38)
+            : bg;
+
     final button = SizedBox(
       height: height,
       width: expand ? double.infinity : null,
       child: Material(
-        color: bg,
+        color: effectiveBg,
         shape: StadiumBorder(side: border ?? BorderSide.none),
         child: InkWell(
           onTap: onPressed,

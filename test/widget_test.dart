@@ -57,5 +57,10 @@ void main() {
     await tester.tap(find.text('Chats'));
     await tester.pumpAndSettle();
     expect(find.text('Connections & messages'), findsOneWidget);
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Emily, 26'), findsOneWidget);
+    expect(find.text('Edit Profile'), findsOneWidget);
   });
 }

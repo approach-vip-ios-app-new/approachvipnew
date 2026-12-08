@@ -25,5 +25,6 @@ abstract final class AppRoutes {
   static const String chatDetail = '/chat/:id';
   static const String activityDetail = '/activities/:id';
   static const String settings = '/settings';
+  static const String blockedMembers = '/profile/blocked';
   static const String safetyReport = '/safety';
 }
