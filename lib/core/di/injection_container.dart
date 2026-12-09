@@ -11,6 +11,13 @@ import '../../features/auth_onboarding/domain/usecases/sign_in_usecase.dart';
 import '../../features/auth_onboarding/domain/usecases/sign_up_usecase.dart';
 import '../../features/auth_onboarding/domain/usecases/verify_email_code_usecase.dart';
 import '../../features/auth_onboarding/presentation/bloc/auth_onboarding_bloc.dart';
+import '../../features/chat/data/datasources/chat_mock_datasource.dart';
+import '../../features/chat/data/repositories/chat_repository_impl.dart';
+import '../../features/chat/domain/repositories/chat_repository.dart';
+import '../../features/chat/domain/usecases/get_chat_thread_usecase.dart';
+import '../../features/chat/domain/usecases/get_chats_usecase.dart';
+import '../../features/chat/domain/usecases/send_chat_message_usecase.dart';
+import '../../features/chat/presentation/bloc/chat_bloc.dart';
 import '../../features/nearby/data/datasources/nearby_mock_datasource.dart';
 import '../../features/nearby/data/repositories/nearby_repository_impl.dart';
 import '../../features/nearby/domain/repositories/nearby_repository.dart';
@@ -30,6 +37,12 @@ import '../../features/profile/domain/usecases/toggle_online_all_day_usecase.dar
 import '../../features/profile/domain/usecases/unblock_member_usecase.dart';
 import '../../features/profile/domain/usecases/update_approach_filters_usecase.dart';
 import '../../features/profile/presentation/bloc/profile_bloc.dart';
+import '../../features/waves/data/datasources/waves_mock_datasource.dart';
+import '../../features/waves/data/repositories/waves_repository_impl.dart';
+import '../../features/waves/domain/repositories/waves_repository.dart';
+import '../../features/waves/domain/usecases/get_incoming_waves_usecase.dart';
+import '../../features/waves/domain/usecases/respond_to_wave_usecase.dart';
+import '../../features/waves/presentation/bloc/waves_bloc.dart';
 import '../config/app_config.dart';
 
 final sl = GetIt.instance;
@@ -43,6 +56,8 @@ Future<void> initDependencies({required AppConfig config}) async {
   _registerAuthOnboarding();
   _registerNearby();
   _registerProfile();
+  _registerWaves();
+  _registerChat();
 }
 
 void _registerAuthOnboarding() {
@@ -122,6 +137,40 @@ void _registerProfile() {
         unblockMemberUseCase: sl(),
         signOutUseCase: sl(),
         deleteAccountUseCase: sl(),
+      ),
+    );
+}
+
+void _registerWaves() {
+  if (sl.isRegistered<WavesBloc>()) return;
+
+  sl
+    ..registerLazySingleton<WavesMockDataSource>(WavesMockDataSource.new)
+    ..registerLazySingleton<WavesRepository>(() => WavesRepositoryImpl(sl()))
+    ..registerLazySingleton(() => GetIncomingWavesUseCase(sl()))
+    ..registerLazySingleton(() => RespondToWaveUseCase(sl()))
+    ..registerFactory(
+      () => WavesBloc(
+        getIncomingWaves: sl(),
+        respondToWave: sl(),
+      ),
+    );
+}
+
+void _registerChat() {
+  if (sl.isRegistered<ChatBloc>()) return;
+
+  sl
+    ..registerLazySingleton<ChatMockDataSource>(ChatMockDataSource.new)
+    ..registerLazySingleton<ChatRepository>(() => ChatRepositoryImpl(sl()))
+    ..registerLazySingleton(() => GetChatsUseCase(sl()))
+    ..registerLazySingleton(() => GetChatThreadUseCase(sl()))
+    ..registerLazySingleton(() => SendChatMessageUseCase(sl()))
+    ..registerFactory(
+      () => ChatBloc(
+        getChats: sl(),
+        getChatThread: sl(),
+        sendMessage: sl(),
       ),
     );
 }

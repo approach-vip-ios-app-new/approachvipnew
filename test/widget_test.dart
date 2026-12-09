@@ -56,7 +56,8 @@ void main() {
 
     await tester.tap(find.text('Chats'));
     await tester.pumpAndSettle();
-    expect(find.text('Connections & messages'), findsOneWidget);
+    expect(find.text('COMMUNITY & SUPPORT'), findsOneWidget);
+    expect(find.text('Community chat'), findsOneWidget);
 
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();

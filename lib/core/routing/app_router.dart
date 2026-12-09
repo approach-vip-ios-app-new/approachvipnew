@@ -9,6 +9,10 @@ import '../../features/auth_onboarding/presentation/pages/profile_setup_page.dar
 import '../../features/auth_onboarding/presentation/pages/sign_in_page.dart';
 import '../../features/auth_onboarding/presentation/pages/splash_page.dart';
 import '../../features/auth_onboarding/presentation/pages/welcome_page.dart';
+import '../../features/chat/presentation/bloc/chat_bloc.dart';
+import '../../features/chat/presentation/bloc/chat_event.dart';
+import '../../features/chat/presentation/pages/chat_detail_page.dart';
+import '../../features/chat/presentation/pages/chats_page.dart';
 import '../../features/nearby/presentation/pages/home_page.dart';
 import '../../features/nearby/presentation/pages/member_mini_profile_page.dart';
 import '../../features/nearby/presentation/pages/scan_page.dart';
@@ -17,6 +21,10 @@ import '../../features/profile/presentation/bloc/profile_bloc.dart';
 import '../../features/profile/presentation/bloc/profile_event.dart';
 import '../../features/profile/presentation/pages/blocked_members_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
+import '../../features/waves/presentation/bloc/waves_bloc.dart';
+import '../../features/waves/presentation/bloc/waves_event.dart';
+import '../../features/waves/presentation/pages/connection_status_page.dart';
+import '../../features/waves/presentation/pages/incoming_waves_page.dart';
 import '../../shared/widgets/app_bottom_nav_shell.dart';
 import '../di/injection_container.dart';
 import '../theme/app_colors.dart';
@@ -121,9 +129,10 @@ abstract final class AppRouter {
                 GoRoute(
                   path: AppRoutes.chats,
                   name: 'chats',
-                  builder: (context, state) => const _RoutePlaceholder(
-                    title: 'Chats',
-                    subtitle: 'Connections & messages',
+                  builder: (context, state) => BlocProvider<ChatBloc>(
+                    create: (_) =>
+                        sl<ChatBloc>()..add(const ChatsRequested()),
+                    child: const ChatsPage(),
                   ),
                 ),
               ],
@@ -163,39 +172,53 @@ abstract final class AppRouter {
           path: AppRoutes.waveSent,
           name: 'waveSent',
           parentNavigatorKey: rootNavigatorKey,
-          builder: (context, state) => const _RoutePlaceholder(
-            title: 'Request Sent',
-            subtitle: 'Wave confirmation',
-            dark: true,
-          ),
+          builder: (context, state) {
+            final extra = state.extra as Map<String, dynamic>?;
+            return ConnectionStatusPage(
+              isSent: true,
+              memberName: extra?['memberName'] as String?,
+              initials: extra?['initials'] as String?,
+              gradientIndex: (extra?['gradientIndex'] as int?) ?? 0,
+            );
+          },
         ),
         GoRoute(
           path: AppRoutes.incomingWaves,
           name: 'incomingWaves',
           parentNavigatorKey: rootNavigatorKey,
-          builder: (context, state) => const _RoutePlaceholder(
-            title: 'Incoming Waves',
-            subtitle: 'Accept or decline waves',
+          builder: (context, state) => BlocProvider<WavesBloc>(
+            create: (_) =>
+                sl<WavesBloc>()..add(const IncomingWavesRequested()),
+            child: const IncomingWavesPage(),
           ),
         ),
         GoRoute(
           path: AppRoutes.connected,
           name: 'connected',
           parentNavigatorKey: rootNavigatorKey,
-          builder: (context, state) => const _RoutePlaceholder(
-            title: 'Connected',
-            subtitle: 'Wave accepted',
-            dark: true,
-          ),
+          builder: (context, state) {
+            final extra = state.extra as Map<String, dynamic>?;
+            return ConnectionStatusPage(
+              isSent: false,
+              memberName: extra?['memberName'] as String?,
+              chatId: extra?['chatId'] as String?,
+              initials: extra?['initials'] as String?,
+              gradientIndex: (extra?['gradientIndex'] as int?) ?? 0,
+            );
+          },
         ),
         GoRoute(
           path: AppRoutes.chatDetail,
           name: 'chatDetail',
           parentNavigatorKey: rootNavigatorKey,
-          builder: (context, state) => _RoutePlaceholder(
-            title: 'Chat',
-            subtitle: 'Conversation: ${state.pathParameters['id']}',
-          ),
+          builder: (context, state) {
+            final chatId = state.pathParameters['id'] ?? 'c1';
+            return BlocProvider<ChatBloc>(
+              create: (_) =>
+                  sl<ChatBloc>()..add(ChatThreadRequested(chatId)),
+              child: ChatDetailPage(chatId: chatId),
+            );
+          },
         ),
         GoRoute(
           path: AppRoutes.activityDetail,

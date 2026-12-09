@@ -219,45 +219,48 @@ class MemberMiniProfilePage extends StatelessWidget {
       isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: AppColors.cream,
-      builder: (sheetCtx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          24,
-          8,
-          24,
-          24 + MediaQuery.viewInsetsOf(sheetCtx).bottom,
-        ),
-        child: ResponsiveContainer(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Approach ${member.name.split(' ').first}',
-                style: AppTypography.pageTitle(
-                  fontSize: 28,
-                  color: AppColors.ink,
+      builder: (sheetCtx) => Theme(
+        data: AppTheme.light,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            24,
+            8,
+            24,
+            24 + MediaQuery.viewInsetsOf(sheetCtx).bottom,
+          ),
+          child: ResponsiveContainer(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Approach ${member.name.split(' ').first}',
+                  style: AppTypography.pageTitle(
+                    fontSize: 28,
+                    color: AppColors.ink,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 14),
-              AppTextField(
-                controller: noteController,
-                hintText: 'Add a short note (optional)',
-                maxLines: 3,
-              ),
-              const SizedBox(height: 16),
-              AppButton(
-                label: 'Send Request',
-                onPressed: () {
-                  Navigator.pop(sheetCtx);
-                  bloc.add(
-                    ApproachSent(
-                      memberId: member.id,
-                      note: noteController.text,
-                    ),
-                  );
-                },
-              ),
-            ],
+                const SizedBox(height: 14),
+                AppTextField(
+                  controller: noteController,
+                  hintText: 'Add a short note (optional)',
+                  maxLines: 3,
+                ),
+                const SizedBox(height: 16),
+                AppButton(
+                  label: 'Send Request',
+                  onPressed: () {
+                    Navigator.pop(sheetCtx);
+                    bloc.add(
+                      ApproachSent(
+                        memberId: member.id,
+                        note: noteController.text,
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),
