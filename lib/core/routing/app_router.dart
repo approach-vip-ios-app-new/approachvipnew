@@ -9,6 +9,10 @@ import '../../features/auth_onboarding/presentation/pages/profile_setup_page.dar
 import '../../features/auth_onboarding/presentation/pages/sign_in_page.dart';
 import '../../features/auth_onboarding/presentation/pages/splash_page.dart';
 import '../../features/auth_onboarding/presentation/pages/welcome_page.dart';
+import '../../features/nearby/presentation/pages/home_page.dart';
+import '../../features/nearby/presentation/pages/member_mini_profile_page.dart';
+import '../../features/nearby/presentation/pages/scan_page.dart';
+import '../../features/nearby/presentation/pages/scan_results_page.dart';
 import '../../shared/widgets/app_bottom_nav_shell.dart';
 import '../di/injection_container.dart';
 import '../theme/app_colors.dart';
@@ -82,10 +86,7 @@ abstract final class AppRouter {
                 GoRoute(
                   path: AppRoutes.nearby,
                   name: 'nearby',
-                  builder: (context, state) => const _RoutePlaceholder(
-                    title: 'Home',
-                    subtitle: 'Live map & go-live controls',
-                  ),
+                  builder: (context, state) => const HomePage(),
                 ),
               ],
             ),
@@ -94,11 +95,7 @@ abstract final class AppRouter {
                 GoRoute(
                   path: AppRoutes.scan,
                   name: 'scan',
-                  builder: (context, state) => const _RoutePlaceholder(
-                    title: 'Scan',
-                    subtitle: 'Discover nearby live members',
-                    dark: true,
-                  ),
+                  builder: (context, state) => const ScanPage(),
                 ),
               ],
             ),
@@ -147,20 +144,14 @@ abstract final class AppRouter {
           path: AppRoutes.scanResults,
           name: 'scanResults',
           parentNavigatorKey: rootNavigatorKey,
-          builder: (context, state) => const _RoutePlaceholder(
-            title: 'Results',
-            subtitle: 'Nearby scan results',
-            dark: true,
-          ),
+          builder: (context, state) => const ScanResultsPage(),
         ),
         GoRoute(
           path: AppRoutes.memberProfile,
           name: 'memberProfile',
           parentNavigatorKey: rootNavigatorKey,
-          builder: (context, state) => _RoutePlaceholder(
-            title: 'Member Profile',
-            subtitle: 'ID: ${state.pathParameters['id']}',
-            dark: true,
+          builder: (context, state) => MemberMiniProfilePage(
+            memberId: state.pathParameters['id'] ?? 'm1',
           ),
         ),
         GoRoute(
