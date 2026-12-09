@@ -9,6 +9,10 @@ import '../../features/auth_onboarding/presentation/pages/profile_setup_page.dar
 import '../../features/auth_onboarding/presentation/pages/sign_in_page.dart';
 import '../../features/auth_onboarding/presentation/pages/splash_page.dart';
 import '../../features/auth_onboarding/presentation/pages/welcome_page.dart';
+import '../../features/profile/presentation/bloc/profile_bloc.dart';
+import '../../features/profile/presentation/bloc/profile_event.dart';
+import '../../features/profile/presentation/pages/blocked_members_page.dart';
+import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../shared/widgets/app_bottom_nav_shell.dart';
 import '../di/injection_container.dart';
 import '../theme/app_colors.dart';
@@ -132,9 +136,10 @@ abstract final class AppRouter {
                 GoRoute(
                   path: AppRoutes.profile,
                   name: 'profile',
-                  builder: (context, state) => const _RoutePlaceholder(
-                    title: 'Profile',
-                    subtitle: 'My profile & invite codes',
+                  builder: (context, state) => BlocProvider<ProfileBloc>(
+                    create: (_) =>
+                        sl<ProfileBloc>()..add(const ProfileLoadedRequested()),
+                    child: const ProfilePage(),
                   ),
                 ),
               ],
@@ -219,6 +224,25 @@ abstract final class AppRouter {
             title: 'Settings',
             subtitle: 'Notifications, privacy & account',
           ),
+        ),
+        GoRoute(
+          path: AppRoutes.blockedMembers,
+          name: 'blockedMembers',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (context, state) {
+            final existingBloc = state.extra as ProfileBloc?;
+            if (existingBloc != null) {
+              return BlocProvider<ProfileBloc>.value(
+                value: existingBloc,
+                child: const BlockedMembersPage(),
+              );
+            }
+            return BlocProvider<ProfileBloc>(
+              create: (_) =>
+                  sl<ProfileBloc>()..add(const ProfileLoadedRequested()),
+              child: const BlockedMembersPage(),
+            );
+          },
         ),
         GoRoute(
           path: AppRoutes.safetyReport,
