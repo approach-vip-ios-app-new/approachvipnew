@@ -24,6 +24,9 @@ abstract final class AppRoutes {
   static const String connected = '/waves/connected';
   static const String chatDetail = '/chat/:id';
   static const String activityDetail = '/activities/:id';
+  static const String hostActivity = '/activities/host';
+  static const String editActivity = '/activities/:id/edit';
+  static const String activityGuests = '/activities/:id/guests';
   static const String settings = '/settings';
   static const String blockedMembers = '/profile/blocked';
   static const String safetyReport = '/safety';

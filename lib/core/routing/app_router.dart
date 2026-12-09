@@ -2,6 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/activities/presentation/bloc/activities_bloc.dart';
+import '../../features/activities/presentation/bloc/activities_event.dart';
+import '../../features/activities/presentation/pages/activities_page.dart';
+import '../../features/activities/presentation/pages/activity_detail_page.dart';
+import '../../features/activities/presentation/pages/activity_guests_page.dart';
+import '../../features/activities/presentation/pages/host_activity_page.dart';
 import '../../features/auth_onboarding/presentation/bloc/auth_onboarding_bloc.dart';
 import '../../features/auth_onboarding/presentation/pages/invite_code_page.dart';
 import '../../features/auth_onboarding/presentation/pages/location_permission_page.dart';
@@ -116,10 +122,10 @@ abstract final class AppRouter {
                 GoRoute(
                   path: AppRoutes.activities,
                   name: 'activities',
-                  builder: (context, state) => const _RoutePlaceholder(
-                    title: 'Activities',
-                    subtitle: 'Curated local experiences',
-                    dark: true,
+                  builder: (context, state) => BlocProvider<ActivitiesBloc>(
+                    create: (_) =>
+                        sl<ActivitiesBloc>()..add(const ActivitiesRequested()),
+                    child: const ActivitiesPage(),
                   ),
                 ),
               ],
@@ -221,14 +227,52 @@ abstract final class AppRouter {
           },
         ),
         GoRoute(
+          path: AppRoutes.hostActivity,
+          name: 'hostActivity',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (context, state) => BlocProvider<ActivitiesBloc>(
+            create: (_) => sl<ActivitiesBloc>(),
+            child: const HostActivityPage(),
+          ),
+        ),
+        GoRoute(
           path: AppRoutes.activityDetail,
           name: 'activityDetail',
           parentNavigatorKey: rootNavigatorKey,
-          builder: (context, state) => _RoutePlaceholder(
-            title: 'Activity',
-            subtitle: 'Activity: ${state.pathParameters['id']}',
-            dark: true,
-          ),
+          builder: (context, state) {
+            final id = state.pathParameters['id'] ?? 'a1';
+            return BlocProvider<ActivitiesBloc>(
+              create: (_) =>
+                  sl<ActivitiesBloc>()..add(ActivityDetailRequested(id)),
+              child: ActivityDetailPage(activityId: id),
+            );
+          },
+        ),
+        GoRoute(
+          path: AppRoutes.editActivity,
+          name: 'editActivity',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (context, state) {
+            final id = state.pathParameters['id'] ?? 'a1';
+            return BlocProvider<ActivitiesBloc>(
+              create: (_) =>
+                  sl<ActivitiesBloc>()..add(ActivityDetailRequested(id)),
+              child: HostActivityPage(existingActivityId: id),
+            );
+          },
+        ),
+        GoRoute(
+          path: AppRoutes.activityGuests,
+          name: 'activityGuests',
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (context, state) {
+            final id = state.pathParameters['id'] ?? 'a1';
+            return BlocProvider<ActivitiesBloc>(
+              create: (_) =>
+                  sl<ActivitiesBloc>()..add(ActivityDetailRequested(id)),
+              child: ActivityGuestsPage(activityId: id),
+            );
+          },
         ),
         GoRoute(
           path: AppRoutes.settings,
@@ -276,20 +320,15 @@ class _RoutePlaceholder extends StatelessWidget {
   const _RoutePlaceholder({
     required this.title,
     required this.subtitle,
-    this.dark = false,
   });
 
   final String title;
   final String subtitle;
-  final bool dark;
 
   @override
   Widget build(BuildContext context) {
-    final bg = dark ? AppColors.darkBackground : AppColors.cream;
-    final fg = dark ? AppColors.white : AppColors.ink;
-
     return Scaffold(
-      backgroundColor: bg,
+      backgroundColor: AppColors.cream,
       body: SafeArea(
         child: Center(
           child: Padding(
@@ -297,7 +336,7 @@ class _RoutePlaceholder extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(title, style: AppTypography.pageTitle(color: fg)),
+                Text(title, style: AppTypography.pageTitle(color: AppColors.ink)),
                 const SizedBox(height: 8),
                 Text(
                   subtitle,
