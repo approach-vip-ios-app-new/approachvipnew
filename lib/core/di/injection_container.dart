@@ -19,6 +19,17 @@ import '../../features/nearby/domain/usecases/get_member_profile_usecase.dart';
 import '../../features/nearby/domain/usecases/get_nearby_members_usecase.dart';
 import '../../features/nearby/domain/usecases/send_approach_usecase.dart';
 import '../../features/nearby/presentation/bloc/nearby_bloc.dart';
+import '../../features/profile/data/datasources/profile_mock_datasource.dart';
+import '../../features/profile/data/repositories/profile_repository_impl.dart';
+import '../../features/profile/domain/repositories/profile_repository.dart';
+import '../../features/profile/domain/usecases/delete_account_usecase.dart';
+import '../../features/profile/domain/usecases/get_profile_usecase.dart';
+import '../../features/profile/domain/usecases/sign_out_usecase.dart';
+import '../../features/profile/domain/usecases/toggle_ghost_mode_usecase.dart';
+import '../../features/profile/domain/usecases/toggle_online_all_day_usecase.dart';
+import '../../features/profile/domain/usecases/unblock_member_usecase.dart';
+import '../../features/profile/domain/usecases/update_approach_filters_usecase.dart';
+import '../../features/profile/presentation/bloc/profile_bloc.dart';
 import '../config/app_config.dart';
 
 final sl = GetIt.instance;
@@ -31,6 +42,7 @@ Future<void> initDependencies({required AppConfig config}) async {
 
   _registerAuthOnboarding();
   _registerNearby();
+  _registerProfile();
 }
 
 void _registerAuthOnboarding() {
@@ -80,6 +92,36 @@ void _registerNearby() {
         getHomeDiscoveryUseCase: sl(),
         getNearbyMembersUseCase: sl(),
         sendApproachUseCase: sl(),
+      ),
+    );
+}
+
+void _registerProfile() {
+  if (sl.isRegistered<ProfileBloc>()) return;
+
+  sl
+    ..registerLazySingleton<ProfileMockDataSource>(
+      ProfileMockDataSource.new,
+    )
+    ..registerLazySingleton<ProfileRepository>(
+      () => ProfileRepositoryImpl(sl()),
+    )
+    ..registerLazySingleton(() => GetProfileUseCase(sl()))
+    ..registerLazySingleton(() => ToggleOnlineAllDayUseCase(sl()))
+    ..registerLazySingleton(() => ToggleGhostModeUseCase(sl()))
+    ..registerLazySingleton(() => UpdateApproachFiltersUseCase(sl()))
+    ..registerLazySingleton(() => UnblockMemberUseCase(sl()))
+    ..registerLazySingleton(() => SignOutUseCase(sl()))
+    ..registerLazySingleton(() => DeleteAccountUseCase(sl()))
+    ..registerFactory(
+      () => ProfileBloc(
+        getProfileUseCase: sl(),
+        toggleOnlineAllDayUseCase: sl(),
+        toggleGhostModeUseCase: sl(),
+        updateApproachFiltersUseCase: sl(),
+        unblockMemberUseCase: sl(),
+        signOutUseCase: sl(),
+        deleteAccountUseCase: sl(),
       ),
     );
 }
