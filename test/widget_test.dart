@@ -54,6 +54,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Tap to discover'), findsOneWidget);
 
+    await tester.tap(find.text('Activities'));
+    await tester.pumpAndSettle();
+    expect(find.text('All cities'), findsOneWidget);
+    expect(find.text('Le Diplomate'), findsOneWidget);
+
     await tester.tap(find.text('Chats'));
     await tester.pumpAndSettle();
     expect(find.text('COMMUNITY & SUPPORT'), findsOneWidget);

@@ -1,5 +1,15 @@
 import 'package:get_it/get_it.dart';
 
+import '../../features/activities/data/datasources/activities_mock_datasource.dart';
+import '../../features/activities/data/repositories/activities_repository_impl.dart';
+import '../../features/activities/domain/repositories/activities_repository.dart';
+import '../../features/activities/domain/usecases/cancel_activity_usecase.dart';
+import '../../features/activities/domain/usecases/get_activities_usecase.dart';
+import '../../features/activities/domain/usecases/get_activity_detail_usecase.dart';
+import '../../features/activities/domain/usecases/host_activity_usecase.dart';
+import '../../features/activities/domain/usecases/respond_to_guest_usecase.dart';
+import '../../features/activities/domain/usecases/toggle_rsvp_usecase.dart';
+import '../../features/activities/presentation/bloc/activities_bloc.dart';
 import '../../features/auth_onboarding/data/datasources/auth_onboarding_mock_datasource.dart';
 import '../../features/auth_onboarding/data/repositories/auth_onboarding_repository_impl.dart';
 import '../../features/auth_onboarding/domain/repositories/auth_onboarding_repository.dart';
@@ -58,6 +68,7 @@ Future<void> initDependencies({required AppConfig config}) async {
   _registerProfile();
   _registerWaves();
   _registerChat();
+  _registerActivities();
 }
 
 void _registerAuthOnboarding() {
@@ -171,6 +182,34 @@ void _registerChat() {
         getChats: sl(),
         getChatThread: sl(),
         sendMessage: sl(),
+      ),
+    );
+}
+
+void _registerActivities() {
+  if (sl.isRegistered<ActivitiesBloc>()) return;
+
+  sl
+    ..registerLazySingleton<ActivitiesMockDataSource>(
+      ActivitiesMockDataSource.new,
+    )
+    ..registerLazySingleton<ActivitiesRepository>(
+      () => ActivitiesRepositoryImpl(sl()),
+    )
+    ..registerLazySingleton(() => GetActivitiesUseCase(sl()))
+    ..registerLazySingleton(() => GetActivityDetailUseCase(sl()))
+    ..registerLazySingleton(() => ToggleRsvpUseCase(sl()))
+    ..registerLazySingleton(() => HostActivityUseCase(sl()))
+    ..registerLazySingleton(() => CancelActivityUseCase(sl()))
+    ..registerLazySingleton(() => RespondToGuestUseCase(sl()))
+    ..registerFactory(
+      () => ActivitiesBloc(
+        getActivities: sl(),
+        getActivityDetail: sl(),
+        toggleRsvp: sl(),
+        hostActivity: sl(),
+        cancelActivity: sl(),
+        respondToGuest: sl(),
       ),
     );
 }
