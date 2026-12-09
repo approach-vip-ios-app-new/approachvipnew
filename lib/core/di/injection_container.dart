@@ -11,6 +11,14 @@ import '../../features/auth_onboarding/domain/usecases/sign_in_usecase.dart';
 import '../../features/auth_onboarding/domain/usecases/sign_up_usecase.dart';
 import '../../features/auth_onboarding/domain/usecases/verify_email_code_usecase.dart';
 import '../../features/auth_onboarding/presentation/bloc/auth_onboarding_bloc.dart';
+import '../../features/nearby/data/datasources/nearby_mock_datasource.dart';
+import '../../features/nearby/data/repositories/nearby_repository_impl.dart';
+import '../../features/nearby/domain/repositories/nearby_repository.dart';
+import '../../features/nearby/domain/usecases/get_home_discovery_usecase.dart';
+import '../../features/nearby/domain/usecases/get_member_profile_usecase.dart';
+import '../../features/nearby/domain/usecases/get_nearby_members_usecase.dart';
+import '../../features/nearby/domain/usecases/send_approach_usecase.dart';
+import '../../features/nearby/presentation/bloc/nearby_bloc.dart';
 import '../../features/profile/data/datasources/profile_mock_datasource.dart';
 import '../../features/profile/data/repositories/profile_repository_impl.dart';
 import '../../features/profile/domain/repositories/profile_repository.dart';
@@ -33,6 +41,7 @@ Future<void> initDependencies({required AppConfig config}) async {
   }
 
   _registerAuthOnboarding();
+  _registerNearby();
   _registerProfile();
 }
 
@@ -62,6 +71,27 @@ void _registerAuthOnboarding() {
         redeemInviteUseCase: sl(),
         saveProfileSetupUseCase: sl(),
         requestLocationUseCase: sl(),
+      ),
+    );
+}
+
+void _registerNearby() {
+  if (sl.isRegistered<NearbyBloc>()) return;
+
+  sl
+    ..registerLazySingleton<NearbyMockDataSource>(NearbyMockDataSource.new)
+    ..registerLazySingleton<NearbyRepository>(
+      () => NearbyRepositoryImpl(sl()),
+    )
+    ..registerLazySingleton(() => GetHomeDiscoveryUseCase(sl()))
+    ..registerLazySingleton(() => GetNearbyMembersUseCase(sl()))
+    ..registerLazySingleton(() => GetMemberProfileUseCase(sl()))
+    ..registerLazySingleton(() => SendApproachUseCase(sl()))
+    ..registerFactory(
+      () => NearbyBloc(
+        getHomeDiscoveryUseCase: sl(),
+        getNearbyMembersUseCase: sl(),
+        sendApproachUseCase: sl(),
       ),
     );
 }

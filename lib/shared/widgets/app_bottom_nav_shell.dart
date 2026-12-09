@@ -23,9 +23,11 @@ class AppBottomNavShell extends StatelessWidget {
     (label: 'Profile', iconPath: 'assets/icons/profile.svg'),
   ];
 
-  // Scan (1) and Activities (2) use dark mode surfaces.
+  // Home (0), Scan (1) and Activities (2) use dark mode surfaces.
   bool get _isDarkTab =>
-      navigationShell.currentIndex == 1 || navigationShell.currentIndex == 2;
+      navigationShell.currentIndex == 0 ||
+      navigationShell.currentIndex == 1 ||
+      navigationShell.currentIndex == 2;
 
   @override
   Widget build(BuildContext context) {
