@@ -52,9 +52,9 @@ class _SignInPageState extends State<SignInPage> {
     super.dispose();
   }
 
-  void _startCooldown() {
+  void _startCooldown([int seconds = 60]) {
     _timer?.cancel();
-    setState(() => _cooldown = 60);
+    setState(() => _cooldown = seconds);
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {
         timer.cancel();
@@ -75,9 +75,16 @@ class _SignInPageState extends State<SignInPage> {
       listener: (context, state) {
         if (state is EmailCodeSentState) {
           setState(() => _codeSent = true);
-          _startCooldown();
+          _startCooldown(state.cooldownSeconds);
+        } else if (state is AuthAccountBlockedState) {
+          context.go(AppRoutes.accountBlocked, extra: state.message);
+        } else if (state is AuthOnboardingError &&
+            state.retryAfterSeconds != null) {
+          _startCooldown(state.retryAfterSeconds!);
         } else if (state is AuthAuthenticatedState) {
-          if (widget.isSignUp || !state.user.onboarded) {
+          if (!state.user.inviteRedeemed) {
+            context.go(AppRoutes.inviteCode);
+          } else if (widget.isSignUp || !state.user.onboarded) {
             context.go(AppRoutes.profileSetup);
           } else {
             context.go(AppRoutes.nearby);

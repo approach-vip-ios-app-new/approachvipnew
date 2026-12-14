@@ -9,6 +9,7 @@ import '../../features/activities/presentation/pages/activity_detail_page.dart';
 import '../../features/activities/presentation/pages/activity_guests_page.dart';
 import '../../features/activities/presentation/pages/host_activity_page.dart';
 import '../../features/auth_onboarding/presentation/bloc/auth_onboarding_bloc.dart';
+import '../../features/auth_onboarding/presentation/pages/blocked_account_page.dart';
 import '../../features/auth_onboarding/presentation/pages/invite_code_page.dart';
 import '../../features/auth_onboarding/presentation/pages/location_permission_page.dart';
 import '../../features/auth_onboarding/presentation/pages/profile_setup_page.dart';
@@ -90,6 +91,13 @@ abstract final class AppRouter {
               path: AppRoutes.locationPermission,
               name: 'locationPermission',
               builder: (context, state) => const LocationPermissionPage(),
+            ),
+            GoRoute(
+              path: AppRoutes.accountBlocked,
+              name: 'accountBlocked',
+              builder: (context, state) => BlockedAccountPage(
+                message: state.extra as String?,
+              ),
             ),
           ],
         ),

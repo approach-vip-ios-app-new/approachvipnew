@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 
 import '../../features/activities/data/datasources/activities_mock_datasource.dart';
@@ -11,15 +12,20 @@ import '../../features/activities/domain/usecases/respond_to_guest_usecase.dart'
 import '../../features/activities/domain/usecases/toggle_rsvp_usecase.dart';
 import '../../features/activities/presentation/bloc/activities_bloc.dart';
 import '../../features/auth_onboarding/data/datasources/auth_onboarding_mock_datasource.dart';
+import '../../features/auth_onboarding/data/datasources/auth_onboarding_remote_datasource.dart';
+import '../../features/auth_onboarding/data/datasources/firebase_auth_gateway.dart';
 import '../../features/auth_onboarding/data/repositories/auth_onboarding_repository_impl.dart';
 import '../../features/auth_onboarding/domain/repositories/auth_onboarding_repository.dart';
 import '../../features/auth_onboarding/domain/usecases/redeem_invite_usecase.dart';
 import '../../features/auth_onboarding/domain/usecases/request_location_usecase.dart';
+import '../../features/auth_onboarding/domain/usecases/restore_session_usecase.dart';
 import '../../features/auth_onboarding/domain/usecases/save_profile_setup_usecase.dart';
 import '../../features/auth_onboarding/domain/usecases/send_email_code_usecase.dart';
 import '../../features/auth_onboarding/domain/usecases/sign_in_usecase.dart';
 import '../../features/auth_onboarding/domain/usecases/sign_up_usecase.dart';
+import '../../features/auth_onboarding/domain/usecases/upload_profile_photo_usecase.dart';
 import '../../features/auth_onboarding/domain/usecases/verify_email_code_usecase.dart';
+import '../../features/auth_onboarding/domain/usecases/verify_email_link_usecase.dart';
 import '../../features/auth_onboarding/presentation/bloc/auth_onboarding_bloc.dart';
 import '../../features/chat/data/datasources/chat_mock_datasource.dart';
 import '../../features/chat/data/repositories/chat_repository_impl.dart';
@@ -54,6 +60,8 @@ import '../../features/waves/domain/usecases/get_incoming_waves_usecase.dart';
 import '../../features/waves/domain/usecases/respond_to_wave_usecase.dart';
 import '../../features/waves/presentation/bloc/waves_bloc.dart';
 import '../config/app_config.dart';
+import '../network/api_client.dart';
+import '../network/token_provider.dart';
 
 final sl = GetIt.instance;
 
@@ -63,39 +71,85 @@ Future<void> initDependencies({required AppConfig config}) async {
     sl.registerSingleton<AppConfig>(config);
   }
 
-  _registerAuthOnboarding();
+  _registerNetwork(config);
+  _registerAuthOnboarding(config);
   _registerNearby();
-  _registerProfile();
+  _registerProfile(config);
   _registerWaves();
   _registerChat();
   _registerActivities();
 }
 
-void _registerAuthOnboarding() {
+void _registerNetwork(AppConfig config) {
+  if (sl.isRegistered<ApiClient>()) return;
+
+  sl
+    ..registerLazySingleton<Dio>(
+      () => Dio(
+        BaseOptions(
+          baseUrl: config.apiBaseUrl,
+          connectTimeout: const Duration(seconds: 15),
+          receiveTimeout: const Duration(seconds: 15),
+        ),
+      ),
+    )
+    ..registerLazySingleton<TokenProvider>(
+      () => config.isLocalAuth ? LocalTokenProvider() : FirebaseTokenProvider(),
+    )
+    ..registerLazySingleton<ApiClient>(
+      () => ApiClient(dio: sl(), tokenProvider: sl()),
+    );
+}
+
+void _registerAuthOnboarding(AppConfig config) {
   if (sl.isRegistered<AuthOnboardingBloc>()) return;
 
   sl
     ..registerLazySingleton<AuthOnboardingMockDataSource>(
       AuthOnboardingMockDataSource.new,
     )
+    ..registerLazySingleton<FirebaseAuthGateway>(FirebaseAuthGatewayImpl.new)
+    ..registerLazySingleton<AuthOnboardingRemoteDataSource>(
+      () => AuthOnboardingRemoteDataSource(
+        apiClient: sl(),
+        authGateway: sl(),
+        isLocalAuth: config.isLocalAuth,
+        onLocalTokenReceived: (token) {
+          final provider = sl<TokenProvider>();
+          if (provider is LocalTokenProvider) {
+            provider.setToken(token);
+          }
+        },
+      ),
+    )
     ..registerLazySingleton<AuthOnboardingRepository>(
-      () => AuthOnboardingRepositoryImpl(sl()),
+      () => AuthOnboardingRepositoryImpl(
+        sl(),
+        remoteDataSource: sl(),
+        useMockData: config.useMockData,
+      ),
     )
     ..registerLazySingleton(() => SignInUseCase(sl()))
     ..registerLazySingleton(() => SendEmailCodeUseCase(sl()))
     ..registerLazySingleton(() => VerifyEmailCodeUseCase(sl()))
+    ..registerLazySingleton(() => VerifyEmailLinkUseCase(sl()))
+    ..registerLazySingleton(() => RestoreSessionUseCase(sl()))
     ..registerLazySingleton(() => SignUpUseCase(sl()))
     ..registerLazySingleton(() => RedeemInviteUseCase(sl()))
     ..registerLazySingleton(() => SaveProfileSetupUseCase(sl()))
+    ..registerLazySingleton(() => UploadProfilePhotoUseCase(sl()))
     ..registerLazySingleton(() => RequestLocationUseCase(sl()))
     ..registerFactory(
       () => AuthOnboardingBloc(
         signInUseCase: sl(),
         sendEmailCodeUseCase: sl(),
         verifyEmailCodeUseCase: sl(),
+        verifyEmailLinkUseCase: sl(),
+        restoreSessionUseCase: sl(),
         signUpUseCase: sl(),
         redeemInviteUseCase: sl(),
         saveProfileSetupUseCase: sl(),
+        uploadProfilePhotoUseCase: sl(),
         requestLocationUseCase: sl(),
       ),
     );
@@ -122,7 +176,7 @@ void _registerNearby() {
     );
 }
 
-void _registerProfile() {
+void _registerProfile(AppConfig config) {
   if (sl.isRegistered<ProfileBloc>()) return;
 
   sl
@@ -130,7 +184,12 @@ void _registerProfile() {
       ProfileMockDataSource.new,
     )
     ..registerLazySingleton<ProfileRepository>(
-      () => ProfileRepositoryImpl(sl()),
+      () => ProfileRepositoryImpl(
+        sl(),
+        remoteDataSource: sl(),
+        tokenProvider: sl(),
+        useMockData: config.useMockData,
+      ),
     )
     ..registerLazySingleton(() => GetProfileUseCase(sl()))
     ..registerLazySingleton(() => ToggleOnlineAllDayUseCase(sl()))

@@ -33,7 +33,14 @@ class _InviteCodePageState extends State<InviteCodePage> {
     return BlocConsumer<AuthOnboardingBloc, AuthOnboardingState>(
       listener: (context, state) {
         if (state is InviteRedeemedState) {
-          context.push(AppRoutes.signUp);
+          final alreadySignedIn = !context.canPop() ||
+              state.user.inviteCodes.isNotEmpty ||
+              state.user.referralCode != null;
+          if (alreadySignedIn) {
+            context.go(AppRoutes.profileSetup);
+          } else {
+            context.push(AppRoutes.signUp);
+          }
         }
       },
       builder: (context, state) {
@@ -69,9 +76,28 @@ class _InviteCodePageState extends State<InviteCodePage> {
                   const SizedBox(height: 28),
                   AppTextField(
                     controller: _controller,
-                    hintText: 'APPR-7K2Q',
+                    hintText: 'APPR-7K2Q-M4XT',
                     textCapitalization: TextCapitalization.characters,
                     style: AppTypography.inviteCode(color: AppColors.ink),
+                    onChanged: (value) {
+                      final raw = value
+                          .toUpperCase()
+                          .replaceAll(RegExp(r'[^A-Z0-9]'), '');
+                      final buf = StringBuffer();
+                      for (var i = 0; i < raw.length && i < 12; i++) {
+                        if (i == 4 || i == 8) buf.write('-');
+                        buf.write(raw[i]);
+                      }
+                      final formatted = buf.toString();
+                      if (formatted != value) {
+                        _controller.value = TextEditingValue(
+                          text: formatted,
+                          selection: TextSelection.collapsed(
+                            offset: formatted.length,
+                          ),
+                        );
+                      }
+                    },
                     onSubmitted: (_) => _submit(context),
                   ),
                   if (error != null) ...[

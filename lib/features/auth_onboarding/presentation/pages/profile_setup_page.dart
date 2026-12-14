@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -28,6 +31,11 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
   final Set<String> _vibes = {};
   final Set<String> _hereFor = {};
   bool _otherOpen = false;
+  String? _photoPath;
+  String? _photoStatus;
+  DateTime? _dateOfBirth;
+  bool _acceptedTerms = true;
+  final ImagePicker _picker = ImagePicker();
 
   static const _presetVibes = [
     'Founder',
@@ -62,7 +70,9 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
   Widget build(BuildContext context) {
     return BlocConsumer<AuthOnboardingBloc, AuthOnboardingState>(
       listener: (context, state) {
-        if (state is ProfileSetupCompletedState) {
+        if (state is ProfilePhotoUploadedState) {
+          setState(() => _photoStatus = state.photoStatus);
+        } else if (state is ProfileSetupCompletedState) {
           context.go(AppRoutes.locationPermission);
         }
       },
@@ -94,18 +104,42 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                 ),
                 const SizedBox(height: 20),
                 Center(
-                  child: Container(
-                    width: 108,
-                    height: 108,
-                    decoration: const BoxDecoration(
-                      color: AppColors.creamSecondary,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      CupertinoIcons.camera,
-                      size: 32,
-                      color: AppColors.ink,
-                    ),
+                  child: Column(
+                    children: [
+                      GestureDetector(
+                        onTap: isLoading ? null : () => _showPhotoSourceSheet(context),
+                        child: Container(
+                          width: 108,
+                          height: 108,
+                          decoration: const BoxDecoration(
+                            color: AppColors.creamSecondary,
+                            shape: BoxShape.circle,
+                          ),
+                          child: _photoPath != null
+                              ? ClipOval(
+                                  child: Image.file(
+                                    File(_photoPath!),
+                                    fit: BoxFit.cover,
+                                    width: 108,
+                                    height: 108,
+                                  ),
+                                )
+                              : const Icon(
+                                  CupertinoIcons.camera,
+                                  size: 32,
+                                  color: AppColors.ink,
+                                ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _photoStatus != null
+                            ? 'Photo status: $_photoStatus'
+                            : 'Tap to upload photo (JPEG/PNG/WEBP)',
+                        style: AppTypography.body(color: AppColors.mute)
+                            .copyWith(fontSize: 12),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -129,6 +163,40 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 12),
+                InkWell(
+                  onTap: _pickDateOfBirth,
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    height: 52,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: AppColors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.line),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          _dateOfBirth == null
+                              ? 'Date of birth (18+ required)'
+                              : 'DOB: ${_formatDob(_dateOfBirth!)}',
+                          style: AppTypography.body(
+                            color: _dateOfBirth == null
+                                ? AppColors.mute
+                                : AppColors.ink,
+                          ),
+                        ),
+                        const Icon(
+                          CupertinoIcons.calendar,
+                          size: 18,
+                          color: AppColors.mute,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 24),
                 Text(
@@ -200,6 +268,24 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                   hintText: 'Tell people what you are into…',
                   maxLines: 3,
                 ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Checkbox.adaptive(
+                      value: _acceptedTerms,
+                      activeColor: AppColors.green,
+                      onChanged: (v) =>
+                          setState(() => _acceptedTerms = v ?? false),
+                    ),
+                    Expanded(
+                      child: Text(
+                        'I accept the Terms of Service and Privacy Policy.',
+                        style: AppTypography.body(color: AppColors.mute)
+                            .copyWith(fontSize: 13),
+                      ),
+                    ),
+                  ],
+                ),
                 if (error != null) ...[
                   const SizedBox(height: 12),
                   Text(
@@ -233,7 +319,79 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
     });
   }
 
+  Future<void> _showPhotoSourceSheet(BuildContext context) async {
+    final bloc = context.read<AuthOnboardingBloc>();
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: AppColors.cream,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(CupertinoIcons.camera, color: AppColors.ink),
+              title: Text('Take Photo', style: AppTypography.body()),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(CupertinoIcons.photo, color: AppColors.ink),
+              title: Text('Choose from Library', style: AppTypography.body()),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+    final picked = await _picker.pickImage(
+      source: source,
+      imageQuality: 85,
+      maxWidth: 2048,
+      maxHeight: 2048,
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _photoPath = picked.path);
+    bloc.add(
+      ProfilePhotoUploadRequested(
+        filePath: picked.path,
+        fileName: picked.name,
+      ),
+    );
+  }
+
+  Future<void> _pickDateOfBirth() async {
+    final now = DateTime.now();
+    final initial = _dateOfBirth ?? DateTime(now.year - 22, now.month, now.day);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(now.year - 120),
+      lastDate: now,
+    );
+    if (picked == null || !mounted) return;
+    var age = now.year - picked.year;
+    if (now.month < picked.month ||
+        (now.month == picked.month && now.day < picked.day)) {
+      age--;
+    }
+    setState(() {
+      _dateOfBirth = picked;
+      _ageController.text = '$age';
+    });
+  }
+
+  String _formatDob(DateTime dt) =>
+      '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+
   void _save(BuildContext context) {
+    if (!_acceptedTerms) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please accept the Terms and Privacy Policy.'),
+        ),
+      );
+      return;
+    }
     final parsedAge = int.tryParse(_ageController.text.trim()) ?? 0;
     final combinedVibes = [
       ..._vibes,
@@ -245,9 +403,12 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
           ProfileSetupSaved(
             name: _nameController.text,
             age: parsedAge,
+            dateOfBirth:
+                _dateOfBirth != null ? _formatDob(_dateOfBirth!) : null,
             vibes: combinedVibes,
             hereFor: _hereFor.toList(),
             bio: _bioController.text,
+            acceptedTermsAt: DateTime.now().toUtc().toIso8601String(),
           ),
         );
   }
