@@ -1,22 +1,28 @@
 import 'package:dartz/dartz.dart';
 
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/error/failures.dart';
+import '../../../../core/network/realtime_events_service.dart';
 import '../../../../core/network/token_provider.dart';
 import '../../../auth_onboarding/data/datasources/auth_onboarding_remote_datasource.dart';
+import '../../../nearby/data/datasources/live_remote_datasource.dart';
 import '../../domain/entities/member_profile.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../datasources/profile_mock_datasource.dart';
+import '../datasources/profile_remote_datasource.dart';
 
 class ProfileRepositoryImpl implements ProfileRepository {
   const ProfileRepositoryImpl(
     this._dataSource, {
     this._remoteDataSource,
+    this._profileRemoteDataSource,
     this._tokenProvider,
     this._useMockData = true,
   });
 
   final ProfileMockDataSource _dataSource;
   final AuthOnboardingRemoteDataSource? _remoteDataSource;
+  final ProfileRemoteDataSource? _profileRemoteDataSource;
   final TokenProvider? _tokenProvider;
   final bool _useMockData;
 
@@ -49,6 +55,53 @@ class ProfileRepositoryImpl implements ProfileRepository {
             (dto) => dto.referralCode ?? me.referralCode ?? '',
           );
 
+          var blocked = const <BlockedMemberItem>[];
+          final profileRemote = _profileRemoteDataSource;
+          if (profileRemote != null) {
+            final blocksRes = await profileRemote.getBlocks();
+            blocked = blocksRes.fold(
+              (_) => const <BlockedMemberItem>[],
+              (json) {
+                final raw = json['members'] ??
+                    json['blocks'] ??
+                    json['blocked'] ??
+                    json['blockedMembers'] ??
+                    json['blocked_members'] ??
+                    json['results'] ??
+                    json['items'] ??
+                    json['data'];
+                if (raw is! List) return const <BlockedMemberItem>[];
+                return [
+                  for (final item in raw)
+                    if (item is Map<String, dynamic>)
+                      () {
+                        final member = item['member'] as Map<String, dynamic>? ??
+                            item['blockedMember'] as Map<String, dynamic>? ??
+                            item['blocked_member'] as Map<String, dynamic>?;
+                        final source = member ?? item;
+                        return BlockedMemberItem(
+                          id: (source['memberId'] ??
+                                  source['member_id'] ??
+                                  source['publicId'] ??
+                                  source['public_id'] ??
+                                  item['memberId'] ??
+                                  item['member_id'] ??
+                                  source['id'] ??
+                                  item['id'] ??
+                                  '')
+                              .toString(),
+                          name: (source['name'] ??
+                                  item['name'] ??
+                                  source['displayName'] ??
+                                  'Member')
+                              .toString(),
+                        );
+                      }(),
+                ];
+              },
+            );
+          }
+
           return Right(
             MemberProfile(
               id: me.uid,
@@ -60,6 +113,7 @@ class ProfileRepositoryImpl implements ProfileRepository {
               bio: me.bio,
               referralCode: referral,
               invites: invites,
+              blockedMembers: blocked,
             ),
           );
         },
@@ -101,12 +155,28 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
   @override
   Future<Either<Failure, MemberProfile>> unblockMember(String userId) async {
+    if (!_useMockData && _profileRemoteDataSource != null) {
+      final res = await _profileRemoteDataSource.unblockMember(userId);
+      return res.fold(
+        Left.new,
+        (_) => getProfile(),
+      );
+    }
     final profile = await _dataSource.unblockMember(userId);
     return Right(profile);
   }
 
   @override
   Future<Either<Failure, void>> signOut() async {
+    // 1. Stop live session while the auth token is still present.
+    if (!_useMockData && sl.isRegistered<LiveRemoteDataSource>()) {
+      await sl<LiveRemoteDataSource>().stopLive();
+    }
+    // 2. Close the WebSocket connection.
+    if (!_useMockData && sl.isRegistered<RealtimeEventsService>()) {
+      await sl<RealtimeEventsService>().disconnect();
+    }
+    // 3. Delete the saved token and local data.
     if (!_useMockData && _tokenProvider != null) {
       await _tokenProvider.signOut();
     }
@@ -119,6 +189,18 @@ class ProfileRepositoryImpl implements ProfileRepository {
     if (confirmation.trim() != 'DELETE') {
       return const Left(
         ValidationFailure('Type DELETE to permanently remove your account.'),
+      );
+    }
+    if (!_useMockData && _profileRemoteDataSource != null) {
+      final res = await _profileRemoteDataSource.deleteAccount();
+      return res.fold(
+        Left.new,
+        (_) async {
+          if (_tokenProvider != null) {
+            await _tokenProvider.signOut();
+          }
+          return const Right(null);
+        },
       );
     }
     await _dataSource.deleteAccount();

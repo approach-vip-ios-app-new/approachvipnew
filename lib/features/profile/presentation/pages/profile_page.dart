@@ -12,6 +12,8 @@ import '../../domain/entities/member_profile.dart';
 import '../bloc/profile_bloc.dart';
 import '../bloc/profile_event.dart';
 import '../bloc/profile_state.dart';
+import '../widgets/edit_profile_sheet.dart';
+import '../widgets/notification_settings_sheet.dart';
 
 /// Member Profile, Referral, Invites, and Settings screen (M3, M2, M10).
 class ProfilePage extends StatelessWidget {
@@ -119,7 +121,13 @@ class _ProfileContent extends StatelessWidget {
                 variant: AppButtonVariant.ghost,
                 size: AppButtonSize.small,
                 expand: false,
-                onPressed: () => context.push(AppRoutes.profileSetup),
+                onPressed: () async {
+                  final bloc = context.read<ProfileBloc>();
+                  final saved = await EditProfileSheet.show(context, profile);
+                  if (saved == true) {
+                    bloc.add(const ProfileLoadedRequested());
+                  }
+                },
               ),
             ],
           ),
@@ -406,11 +414,23 @@ class _ProfileContent extends StatelessWidget {
         ),
         const SizedBox(height: 18),
         InkWell(
-          onTap: () => context.push(AppRoutes.activities),
+          onTap: () => context.go(AppRoutes.activities),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Text(
               'Host an activity',
+              style: AppTypography.body(color: AppColors.ink)
+                  .copyWith(fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        InkWell(
+          onTap: () => NotificationSettingsSheet.show(context),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Text(
+              'Notifications',
               style: AppTypography.body(color: AppColors.ink)
                   .copyWith(fontWeight: FontWeight.w600),
             ),

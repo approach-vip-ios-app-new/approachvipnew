@@ -28,6 +28,7 @@ import '../../features/profile/presentation/bloc/profile_bloc.dart';
 import '../../features/profile/presentation/bloc/profile_event.dart';
 import '../../features/profile/presentation/pages/blocked_members_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
+import '../../features/profile/presentation/pages/safety_report_page.dart';
 import '../../features/waves/presentation/bloc/waves_bloc.dart';
 import '../../features/waves/presentation/bloc/waves_event.dart';
 import '../../features/waves/presentation/pages/connection_status_page.dart';
@@ -314,10 +315,13 @@ abstract final class AppRouter {
           path: AppRoutes.safetyReport,
           name: 'safetyReport',
           parentNavigatorKey: rootNavigatorKey,
-          builder: (context, state) => const _RoutePlaceholder(
-            title: 'Safety',
-            subtitle: 'Block, report & safety tips',
-          ),
+          builder: (context, state) {
+            final extra = state.extra as Map<String, dynamic>?;
+            return SafetyReportPage(
+              memberId: extra?['memberId'] as String?,
+              memberName: (extra?['memberName'] as String?) ?? 'this member',
+            );
+          },
         ),
       ],
     );

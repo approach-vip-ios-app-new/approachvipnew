@@ -26,6 +26,7 @@ class ChatThread extends Equatable {
     required this.id,
     required this.title,
     required this.subtitle,
+    this.otherMemberId,
     this.initials = '',
     this.gradientIndex = 0,
     this.kind = ChatKind.direct,
@@ -35,6 +36,7 @@ class ChatThread extends Equatable {
   final String id;
   final String title;
   final String subtitle;
+  final String? otherMemberId;
   final String initials;
   final int gradientIndex;
   final ChatKind kind;
@@ -42,12 +44,14 @@ class ChatThread extends Equatable {
 
   ChatThread copyWith({
     String? subtitle,
+    String? otherMemberId,
     List<ChatMessage>? messages,
   }) {
     return ChatThread(
       id: id,
       title: title,
       subtitle: subtitle ?? this.subtitle,
+      otherMemberId: otherMemberId ?? this.otherMemberId,
       initials: initials,
       gradientIndex: gradientIndex,
       kind: kind,
@@ -60,6 +64,7 @@ class ChatThread extends Equatable {
         id,
         title,
         subtitle,
+        otherMemberId,
         initials,
         gradientIndex,
         kind,

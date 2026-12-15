@@ -45,11 +45,12 @@ class NearbyBloc extends Bloc<NearbyEvent, NearbyState> {
     discoveryRes.fold(
       (f) => emit(NearbyError(f.message)),
       (discovery) {
-        membersRes.fold(
-          (f) => emit(NearbyError(f.message)),
-          (members) => emit(
-            prev.copyWith(discovery: discovery, members: members),
-          ),
+        final members = membersRes.fold(
+          (_) => prev.members,
+          (list) => list,
+        );
+        emit(
+          prev.copyWith(discovery: discovery, members: members),
         );
       },
     );
@@ -115,7 +116,12 @@ class NearbyBloc extends Bloc<NearbyEvent, NearbyState> {
       SendApproachParams(memberId: event.memberId, note: event.note),
     );
     res.fold(
-      (f) => emit(NearbyError(f.message)),
+      (f) {
+        emit(NearbyError(f.message));
+        if (prev.members.isNotEmpty || prev.discovery != null) {
+          emit(prev);
+        }
+      },
       (updated) {
         final updatedList = prev.members
             .map((m) => m.id == updated.id ? updated : m)

@@ -82,6 +82,7 @@ class AuthSessionDto {
 class MeProfileDto {
   const MeProfileDto({
     required this.uid,
+    this.publicId,
     this.email = '',
     this.phoneNumber,
     this.status = 'active',
@@ -105,6 +106,7 @@ class MeProfileDto {
   factory MeProfileDto.fromJson(Map<String, dynamic> json) {
     return MeProfileDto(
       uid: json['uid'] as String? ?? '',
+      publicId: json['publicId'] as String?,
       email: json['email'] as String? ?? '',
       phoneNumber: json['phoneNumber'] as String?,
       status: json['status'] as String? ?? 'active',
@@ -137,6 +139,7 @@ class MeProfileDto {
   }
 
   final String uid;
+  final String? publicId;
   final String email;
   final String? phoneNumber;
   final String status;

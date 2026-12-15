@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:approachable/core/di/injection_container.dart';
+import 'package:approachable/core/network/realtime_events_service.dart';
 import 'package:approachable/core/routing/app_routes.dart';
 import 'package:approachable/core/theme/app_colors.dart';
 import 'package:approachable/core/theme/app_typography.dart';
@@ -30,6 +34,7 @@ class ChatDetailPage extends StatefulWidget {
 class _ChatDetailPageState extends State<ChatDetailPage> {
   final _messageController = TextEditingController();
   final _scrollController = ScrollController();
+  StreamSubscription<Map<String, dynamic>>? _wsSub;
 
   static const _gradients = [
     AppColors.avatarG1,
@@ -44,7 +49,53 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
       _gradients[index.abs() % _gradients.length];
 
   @override
+  void initState() {
+    super.initState();
+    if (sl.isRegistered<RealtimeEventsService>()) {
+      _wsSub = sl<RealtimeEventsService>().events.listen(_handleRealtimeEvent);
+    }
+  }
+
+  void _handleRealtimeEvent(Map<String, dynamic> event) {
+    if (!mounted) return;
+    final type = event['type']?.toString();
+    if (type == 'message.new') {
+      final msg = event['message'];
+      if (msg is Map<String, dynamic> &&
+          msg['connectionId']?.toString() == widget.chatId) {
+        context.read<ChatBloc>().add(
+              ChatIncomingMessageReceived(
+                connectionId: widget.chatId,
+                id: (msg['id'] ?? '').toString(),
+                body: (msg['body'] ?? '').toString(),
+                fromMe: msg['fromMe'] == true,
+                createdAt: (msg['createdAt'] ?? '').toString(),
+              ),
+            );
+        _scrollToBottom();
+      }
+    } else if (type == 'message.read' ||
+        type == 'connection.ended' ||
+        type == 'app.resumed') {
+      context.read<ChatBloc>().add(ChatThreadRequested(widget.chatId));
+    }
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  @override
   void dispose() {
+    _wsSub?.cancel();
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -169,7 +220,11 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
                                 overflow: TextOverflow.ellipsis,
                               ),
                               Text(
-                                thread.subtitle,
+                                switch (thread.kind) {
+                                  ChatKind.direct => 'Connected',
+                                  ChatKind.community => 'Community chat',
+                                  ChatKind.support => 'Approachable Support',
+                                },
                                 style: AppTypography.body(color: AppColors.mute)
                                     .copyWith(fontSize: 12),
                                 maxLines: 1,
@@ -180,8 +235,13 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
                         ),
                         AppIconButton(
                           icon: CupertinoIcons.ellipsis,
-                          onPressed: () =>
-                              context.push(AppRoutes.safetyReport),
+                          onPressed: () => context.push(
+                            AppRoutes.safetyReport,
+                            extra: {
+                              'memberId': thread.otherMemberId,
+                              'memberName': thread.title,
+                            },
+                          ),
                         ),
                       ],
                     ),

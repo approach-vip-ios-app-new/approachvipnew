@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/config/app_config.dart';
+import '../../../../core/di/injection_container.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/network/token_provider.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../data/datasources/auth_onboarding_remote_datasource.dart';
 
 /// Swipeable 6-city welcome/splash onboarding carousel.
 /// Swiping or tapping dots switches cities; tapping the screen goes to auth/welcome.
@@ -47,6 +52,37 @@ class _SplashPageState extends State<SplashPage> {
       asset: 'assets/welcome_screens/Houston skyline illuminated at twilight.jpg',
     ),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreSessionIfAvailable();
+  }
+
+  Future<void> _restoreSessionIfAvailable() async {
+    if (sl<AppConfig>().useMockData) return;
+    final token = await sl<TokenProvider>().getIdToken();
+    if (token == null || token.isEmpty || !mounted) return;
+
+    final result = await sl<AuthOnboardingRemoteDataSource>().createSession();
+    if (!mounted) return;
+    result.fold(
+      (failure) {
+        if (failure is AuthFailure && failure.isBlocked) {
+          context.go(AppRoutes.accountBlocked, extra: failure.message);
+        }
+      },
+      (user) {
+        if (!user.inviteRedeemed) {
+          context.go(AppRoutes.inviteCode);
+        } else if (!user.onboarded) {
+          context.go(AppRoutes.profileSetup);
+        } else {
+          context.go(AppRoutes.nearby);
+        }
+      },
+    );
+  }
 
   @override
   void dispose() {

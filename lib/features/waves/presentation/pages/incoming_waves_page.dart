@@ -67,7 +67,9 @@ class IncomingWavesPage extends StatelessWidget {
                           AppRoutes.connected,
                           extra: {
                             'memberName': state.wave.memberName,
-                            'chatId': state.wave.memberId,
+                            'chatId': (state.wave.connectionId?.isNotEmpty == true)
+                                ? state.wave.connectionId
+                                : null,
                             'initials': state.wave.memberInitials,
                             'gradientIndex': state.wave.gradientIndex,
                           },

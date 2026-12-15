@@ -59,6 +59,36 @@ class ApiClient {
     );
   }
 
+  Future<Either<Failure, Map<String, dynamic>>> put(
+    String path, {
+    Map<String, dynamic>? data,
+    bool requiresAuth = true,
+    bool isInviteCall = false,
+  }) {
+    return _request(
+      'PUT',
+      path,
+      data: data,
+      requiresAuth: requiresAuth,
+      isInviteCall: isInviteCall,
+    );
+  }
+
+  Future<Either<Failure, Map<String, dynamic>>> delete(
+    String path, {
+    Map<String, dynamic>? data,
+    bool requiresAuth = true,
+    bool isInviteCall = false,
+  }) {
+    return _request(
+      'DELETE',
+      path,
+      data: data,
+      requiresAuth: requiresAuth,
+      isInviteCall: isInviteCall,
+    );
+  }
+
   Future<Either<Failure, Map<String, dynamic>>> postMultipart(
     String path, {
     required String fieldName,
@@ -186,6 +216,7 @@ class ApiClient {
 
   Map<String, dynamic> _normalizeBody(dynamic data) {
     if (data is Map<String, dynamic>) return data;
+    if (data is List) return {'results': data};
     return const {};
   }
 }

@@ -200,22 +200,27 @@ class _MemberGridCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   Text(
-                    '${member.name.split(' ').first}, ${member.age}',
+                    member.age > 0
+                        ? '${member.name.split(' ').first}, ${member.age}'
+                        : member.name.split(' ').first,
                     style: AppTypography.body(color: AppColors.white).copyWith(
                       fontWeight: FontWeight.w600,
                       fontSize: 15,
                     ),
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    subtitleOverride ?? member.bio,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: AppColors.white.withValues(alpha: 0.8),
-                      fontSize: 11.5,
+                  if (subtitleOverride != null &&
+                      subtitleOverride!.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitleOverride!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppColors.white.withValues(alpha: 0.8),
+                        fontSize: 11.5,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),

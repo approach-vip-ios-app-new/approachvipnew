@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 
 import '../../features/activities/data/datasources/activities_mock_datasource.dart';
+import '../../features/activities/data/datasources/activities_remote_datasource.dart';
 import '../../features/activities/data/repositories/activities_repository_impl.dart';
 import '../../features/activities/domain/repositories/activities_repository.dart';
 import '../../features/activities/domain/usecases/cancel_activity_usecase.dart';
@@ -28,12 +29,14 @@ import '../../features/auth_onboarding/domain/usecases/verify_email_code_usecase
 import '../../features/auth_onboarding/domain/usecases/verify_email_link_usecase.dart';
 import '../../features/auth_onboarding/presentation/bloc/auth_onboarding_bloc.dart';
 import '../../features/chat/data/datasources/chat_mock_datasource.dart';
+import '../../features/chat/data/datasources/chat_remote_datasource.dart';
 import '../../features/chat/data/repositories/chat_repository_impl.dart';
 import '../../features/chat/domain/repositories/chat_repository.dart';
 import '../../features/chat/domain/usecases/get_chat_thread_usecase.dart';
 import '../../features/chat/domain/usecases/get_chats_usecase.dart';
 import '../../features/chat/domain/usecases/send_chat_message_usecase.dart';
 import '../../features/chat/presentation/bloc/chat_bloc.dart';
+import '../../features/nearby/data/datasources/live_remote_datasource.dart';
 import '../../features/nearby/data/datasources/nearby_mock_datasource.dart';
 import '../../features/nearby/data/repositories/nearby_repository_impl.dart';
 import '../../features/nearby/domain/repositories/nearby_repository.dart';
@@ -42,7 +45,9 @@ import '../../features/nearby/domain/usecases/get_member_profile_usecase.dart';
 import '../../features/nearby/domain/usecases/get_nearby_members_usecase.dart';
 import '../../features/nearby/domain/usecases/send_approach_usecase.dart';
 import '../../features/nearby/presentation/bloc/nearby_bloc.dart';
+import '../../features/profile/data/datasources/notifications_remote_datasource.dart';
 import '../../features/profile/data/datasources/profile_mock_datasource.dart';
+import '../../features/profile/data/datasources/profile_remote_datasource.dart';
 import '../../features/profile/data/repositories/profile_repository_impl.dart';
 import '../../features/profile/domain/repositories/profile_repository.dart';
 import '../../features/profile/domain/usecases/delete_account_usecase.dart';
@@ -54,6 +59,7 @@ import '../../features/profile/domain/usecases/unblock_member_usecase.dart';
 import '../../features/profile/domain/usecases/update_approach_filters_usecase.dart';
 import '../../features/profile/presentation/bloc/profile_bloc.dart';
 import '../../features/waves/data/datasources/waves_mock_datasource.dart';
+import '../../features/waves/data/datasources/waves_remote_datasource.dart';
 import '../../features/waves/data/repositories/waves_repository_impl.dart';
 import '../../features/waves/domain/repositories/waves_repository.dart';
 import '../../features/waves/domain/usecases/get_incoming_waves_usecase.dart';
@@ -61,6 +67,8 @@ import '../../features/waves/domain/usecases/respond_to_wave_usecase.dart';
 import '../../features/waves/presentation/bloc/waves_bloc.dart';
 import '../config/app_config.dart';
 import '../network/api_client.dart';
+import '../network/app_config_remote_datasource.dart';
+import '../network/realtime_events_service.dart';
 import '../network/token_provider.dart';
 
 final sl = GetIt.instance;
@@ -73,11 +81,11 @@ Future<void> initDependencies({required AppConfig config}) async {
 
   _registerNetwork(config);
   _registerAuthOnboarding(config);
-  _registerNearby();
+  _registerNearby(config);
   _registerProfile(config);
-  _registerWaves();
-  _registerChat();
-  _registerActivities();
+  _registerWaves(config);
+  _registerChat(config);
+  _registerActivities(config);
 }
 
 void _registerNetwork(AppConfig config) {
@@ -96,8 +104,32 @@ void _registerNetwork(AppConfig config) {
     ..registerLazySingleton<TokenProvider>(
       () => config.isLocalAuth ? LocalTokenProvider() : FirebaseTokenProvider(),
     )
+    ..registerLazySingleton<RealtimeEventsService>(
+      () => RealtimeEventsService(config: config, tokenProvider: sl()),
+    )
     ..registerLazySingleton<ApiClient>(
       () => ApiClient(dio: sl(), tokenProvider: sl()),
+    )
+    ..registerLazySingleton<AppConfigRemoteDataSource>(
+      () => AppConfigRemoteDataSource(sl()),
+    )
+    ..registerLazySingleton<LiveRemoteDataSource>(
+      () => LiveRemoteDataSource(sl()),
+    )
+    ..registerLazySingleton<WavesRemoteDataSource>(
+      () => WavesRemoteDataSource(sl()),
+    )
+    ..registerLazySingleton<ChatRemoteDataSource>(
+      () => ChatRemoteDataSource(sl()),
+    )
+    ..registerLazySingleton<NotificationsRemoteDataSource>(
+      () => NotificationsRemoteDataSource(sl()),
+    )
+    ..registerLazySingleton<ActivitiesRemoteDataSource>(
+      () => ActivitiesRemoteDataSource(sl()),
+    )
+    ..registerLazySingleton<ProfileRemoteDataSource>(
+      () => ProfileRemoteDataSource(sl()),
     );
 }
 
@@ -155,13 +187,19 @@ void _registerAuthOnboarding(AppConfig config) {
     );
 }
 
-void _registerNearby() {
+void _registerNearby(AppConfig config) {
   if (sl.isRegistered<NearbyBloc>()) return;
 
   sl
     ..registerLazySingleton<NearbyMockDataSource>(NearbyMockDataSource.new)
     ..registerLazySingleton<NearbyRepository>(
-      () => NearbyRepositoryImpl(sl()),
+      () => NearbyRepositoryImpl(
+        sl(),
+        liveRemoteDataSource: sl(),
+        wavesRemoteDataSource: sl(),
+        activitiesRemoteDataSource: sl(),
+        useMockData: config.useMockData,
+      ),
     )
     ..registerLazySingleton(() => GetHomeDiscoveryUseCase(sl()))
     ..registerLazySingleton(() => GetNearbyMembersUseCase(sl()))
@@ -187,6 +225,7 @@ void _registerProfile(AppConfig config) {
       () => ProfileRepositoryImpl(
         sl(),
         remoteDataSource: sl(),
+        profileRemoteDataSource: sl(),
         tokenProvider: sl(),
         useMockData: config.useMockData,
       ),
@@ -211,12 +250,18 @@ void _registerProfile(AppConfig config) {
     );
 }
 
-void _registerWaves() {
+void _registerWaves(AppConfig config) {
   if (sl.isRegistered<WavesBloc>()) return;
 
   sl
     ..registerLazySingleton<WavesMockDataSource>(WavesMockDataSource.new)
-    ..registerLazySingleton<WavesRepository>(() => WavesRepositoryImpl(sl()))
+    ..registerLazySingleton<WavesRepository>(
+      () => WavesRepositoryImpl(
+        sl(),
+        remoteDataSource: sl(),
+        useMockData: config.useMockData,
+      ),
+    )
     ..registerLazySingleton(() => GetIncomingWavesUseCase(sl()))
     ..registerLazySingleton(() => RespondToWaveUseCase(sl()))
     ..registerFactory(
@@ -227,12 +272,19 @@ void _registerWaves() {
     );
 }
 
-void _registerChat() {
+void _registerChat(AppConfig config) {
   if (sl.isRegistered<ChatBloc>()) return;
 
   sl
     ..registerLazySingleton<ChatMockDataSource>(ChatMockDataSource.new)
-    ..registerLazySingleton<ChatRepository>(() => ChatRepositoryImpl(sl()))
+    ..registerLazySingleton<ChatRepository>(
+      () => ChatRepositoryImpl(
+        sl(),
+        remoteDataSource: sl(),
+        authRemoteDataSource: sl(),
+        useMockData: config.useMockData,
+      ),
+    )
     ..registerLazySingleton(() => GetChatsUseCase(sl()))
     ..registerLazySingleton(() => GetChatThreadUseCase(sl()))
     ..registerLazySingleton(() => SendChatMessageUseCase(sl()))
@@ -245,7 +297,7 @@ void _registerChat() {
     );
 }
 
-void _registerActivities() {
+void _registerActivities(AppConfig config) {
   if (sl.isRegistered<ActivitiesBloc>()) return;
 
   sl
@@ -253,7 +305,11 @@ void _registerActivities() {
       ActivitiesMockDataSource.new,
     )
     ..registerLazySingleton<ActivitiesRepository>(
-      () => ActivitiesRepositoryImpl(sl()),
+      () => ActivitiesRepositoryImpl(
+        sl(),
+        remoteDataSource: sl(),
+        useMockData: config.useMockData,
+      ),
     )
     ..registerLazySingleton(() => GetActivitiesUseCase(sl()))
     ..registerLazySingleton(() => GetActivityDetailUseCase(sl()))

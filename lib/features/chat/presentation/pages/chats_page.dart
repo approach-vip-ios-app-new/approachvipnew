@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:approachable/core/di/injection_container.dart';
+import 'package:approachable/core/network/realtime_events_service.dart';
 import 'package:approachable/core/routing/app_routes.dart';
 import 'package:approachable/core/theme/app_colors.dart';
 import 'package:approachable/core/theme/app_typography.dart';
@@ -24,6 +28,24 @@ class ChatsPage extends StatefulWidget {
 class _ChatsPageState extends State<ChatsPage> {
   final _searchController = TextEditingController();
   bool _communityExpanded = true;
+  StreamSubscription<Map<String, dynamic>>? _wsSub;
+
+  @override
+  void initState() {
+    super.initState();
+    if (sl.isRegistered<RealtimeEventsService>()) {
+      _wsSub = sl<RealtimeEventsService>().events.listen((event) {
+        if (!mounted) return;
+        final type = event['type']?.toString();
+        if (type == 'message.new' ||
+            type == 'wave.accepted' ||
+            type == 'connection.ended' ||
+            type == 'app.resumed') {
+          context.read<ChatBloc>().add(const ChatsRequested());
+        }
+      });
+    }
+  }
 
   static const _gradients = [
     AppColors.avatarG1,
@@ -39,6 +61,7 @@ class _ChatsPageState extends State<ChatsPage> {
 
   @override
   void dispose() {
+    _wsSub?.cancel();
     _searchController.dispose();
     super.dispose();
   }

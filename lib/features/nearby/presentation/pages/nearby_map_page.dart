@@ -255,10 +255,10 @@ class _NearbyMapPageState extends State<NearbyMapPage> {
                                       onTap: () =>
                                           setState(() => _selectedId = m.id),
                                       child: Container(
-                                        width: 82,
+                                        width: 92,
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 6,
-                                          vertical: 8,
+                                          vertical: 6,
                                         ),
                                         decoration: BoxDecoration(
                                           color: isSel
@@ -278,23 +278,25 @@ class _NearbyMapPageState extends State<NearbyMapPage> {
                                           children: [
                                             AppAvatar(
                                               initials: m.initials,
-                                              size: 46,
+                                              size: 42,
                                               borderWidth: 2,
                                               gradient:
                                                   _gradientFor(m.gradientIndex),
                                             ),
-                                            const SizedBox(height: 6),
+                                            const SizedBox(height: 4),
                                             Text(
                                               m.name.split(' ').first,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: const TextStyle(
-                                                fontSize: 12.5,
+                                                fontSize: 12,
                                                 fontWeight: FontWeight.w600,
                                               ),
                                             ),
                                             Text(
                                               '~${m.walkingMinutes} min walk',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
                                               style: const TextStyle(
                                                 fontSize: 10,
                                                 color: AppColors.mute,

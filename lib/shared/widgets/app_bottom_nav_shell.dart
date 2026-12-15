@@ -4,16 +4,49 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/di/injection_container.dart';
+import '../../core/network/realtime_events_service.dart';
 import '../../core/theme/app_colors.dart';
 
 /// Frosted 5-tab bottom navigation shell using SVG assets from `assets/icons/`.
-class AppBottomNavShell extends StatelessWidget {
+class AppBottomNavShell extends StatefulWidget {
   const AppBottomNavShell({
     super.key,
     required this.navigationShell,
   });
 
   final StatefulNavigationShell navigationShell;
+
+  @override
+  State<AppBottomNavShell> createState() => _AppBottomNavShellState();
+}
+
+class _AppBottomNavShellState extends State<AppBottomNavShell>
+    with WidgetsBindingObserver {
+  StatefulNavigationShell get navigationShell => widget.navigationShell;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    if (sl.isRegistered<RealtimeEventsService>()) {
+      sl<RealtimeEventsService>().connect();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        sl.isRegistered<RealtimeEventsService>()) {
+      sl<RealtimeEventsService>().onAppResumed();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   static const _tabs = [
     (label: 'Home', iconPath: 'assets/icons/home.svg'),

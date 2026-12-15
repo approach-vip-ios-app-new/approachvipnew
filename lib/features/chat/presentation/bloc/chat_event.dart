@@ -41,3 +41,22 @@ final class ChatMessageSent extends ChatEvent {
   @override
   List<Object?> get props => [chatId, body];
 }
+
+final class ChatIncomingMessageReceived extends ChatEvent {
+  const ChatIncomingMessageReceived({
+    required this.connectionId,
+    required this.id,
+    required this.body,
+    required this.fromMe,
+    required this.createdAt,
+  });
+
+  final String connectionId;
+  final String id;
+  final String body;
+  final bool fromMe;
+  final String createdAt;
+
+  @override
+  List<Object?> get props => [connectionId, id, body, fromMe, createdAt];
+}

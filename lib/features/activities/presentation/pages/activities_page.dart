@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:approachable/core/config/app_config.dart';
+import 'package:approachable/core/di/injection_container.dart';
 import 'package:approachable/core/routing/app_routes.dart';
 import 'package:approachable/core/theme/app_colors.dart';
 import 'package:approachable/core/theme/app_typography.dart';
@@ -110,26 +112,27 @@ class ActivitiesPage extends StatelessWidget {
                           fontSize: 34,
                         ),
                       ),
-                      SizedBox(
-                        width: 44,
-                        height: 44,
-                        child: Material(
-                          color: AppColors.cream,
-                          shape: const CircleBorder(),
-                          child: InkWell(
-                            onTap: () => _openAndRefresh(
-                              context,
-                              AppRoutes.hostActivity,
-                            ),
-                            customBorder: const CircleBorder(),
-                            child: const Icon(
-                              CupertinoIcons.plus,
-                              color: AppColors.ink,
-                              size: 22,
+                      if (sl<AppConfig>().useMockData)
+                        SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: Material(
+                            color: AppColors.cream,
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              onTap: () => _openAndRefresh(
+                                context,
+                                AppRoutes.hostActivity,
+                              ),
+                              customBorder: const CircleBorder(),
+                              child: const Icon(
+                                CupertinoIcons.plus,
+                                color: AppColors.ink,
+                                size: 22,
+                              ),
                             ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                   const SizedBox(height: 18),

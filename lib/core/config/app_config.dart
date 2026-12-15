@@ -6,7 +6,7 @@ import 'app_flavor.dart';
 class AppConfig extends Equatable {
   const AppConfig({
     required this.flavor,
-    this.apiBaseUrl = 'https://debian-explains-carries-enhancements.trycloudflare.com/api/v1/',
+    this.apiBaseUrl = 'https://untried-unranked-timid.ngrok-free.dev/api/v1/',
     this.useMockData = true,
     this.authMode = 'firebase',
     this.nearbyRadiusMiles = 1.0,

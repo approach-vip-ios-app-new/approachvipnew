@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/config/app_config.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -16,8 +18,21 @@ import '../bloc/nearby_event.dart';
 import '../bloc/nearby_state.dart';
 
 /// Home discovery screen (`Home` tab) ported from `HomeScreen.tsx`.
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  @override
+  void initState() {
+    super.initState();
+    if (!sl<AppConfig>().useMockData) {
+      context.read<NearbyBloc>().add(const HomeDiscoveryRequested());
+    }
+  }
 
   static String _heroAssetForCity(String city) {
     return switch (city) {
@@ -476,7 +491,7 @@ class HomePage extends StatelessWidget {
                                     ),
                                     const SizedBox(width: 8),
                                     Text(
-                                      'Plan a meetup',
+                                      'Browse activities',
                                       style: AppTypography.button(
                                         color: AppColors.cream,
                                         fontSize: 15,

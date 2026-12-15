@@ -41,6 +41,10 @@ class MemberMiniProfilePage extends StatelessWidget {
         listener: (context, state) {
           if (state is ApproachSentSuccess) {
             context.pushReplacement(AppRoutes.waveSent);
+          } else if (state is NearbyError) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(state.message)),
+            );
           }
         },
         builder: (context, state) {
@@ -154,7 +158,9 @@ class MemberMiniProfilePage extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${member.name}, ${member.age}',
+                          member.age > 0
+                              ? '${member.name}, ${member.age}'
+                              : member.name,
                           style: AppTypography.pageTitle(
                             fontSize: 36,
                             color: AppColors.cream,
