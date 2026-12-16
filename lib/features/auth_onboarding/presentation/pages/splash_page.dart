@@ -22,6 +22,7 @@ class SplashPage extends StatefulWidget {
 class _SplashPageState extends State<SplashPage> {
   final PageController _pageController = PageController();
   int _activeIndex = 0;
+  bool _restoringSession = false;
 
   static const _cities = [
     (
@@ -64,13 +65,21 @@ class _SplashPageState extends State<SplashPage> {
     final token = await sl<TokenProvider>().getIdToken();
     if (token == null || token.isEmpty || !mounted) return;
 
+    setState(() => _restoringSession = true);
     final result = await sl<AuthOnboardingRemoteDataSource>().createSession();
     if (!mounted) return;
     result.fold(
       (failure) {
-        if (failure is AuthFailure && failure.isBlocked) {
-          context.go(AppRoutes.accountBlocked, extra: failure.message);
+        setState(() => _restoringSession = false);
+        if (failure is AuthFailure) {
+          if (failure.isBlocked) {
+            context.go(AppRoutes.accountBlocked, extra: failure.message);
+          }
+          // Expired/invalid token: stay on splash/login.
+          return;
         }
+        // Transient network/server error with a saved token: keep user logged in.
+        context.go(AppRoutes.nearby);
       },
       (user) {
         if (!user.inviteRedeemed) {
@@ -98,7 +107,10 @@ class _SplashPageState extends State<SplashPage> {
     );
   }
 
-  void _openAuth() => context.go(AppRoutes.welcome);
+  void _openAuth() {
+    if (_restoringSession) return;
+    context.go(AppRoutes.welcome);
+  }
 
   @override
   Widget build(BuildContext context) {

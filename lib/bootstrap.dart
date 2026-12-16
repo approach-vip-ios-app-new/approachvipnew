@@ -6,7 +6,9 @@ import 'package:go_router/go_router.dart';
 
 import 'core/config/app_config.dart';
 import 'core/di/injection_container.dart';
+import 'core/network/token_provider.dart';
 import 'core/routing/app_router.dart';
+import 'core/routing/app_routes.dart';
 import 'core/theme/app_theme.dart';
 import 'features/nearby/presentation/bloc/nearby_bloc.dart';
 import 'features/nearby/presentation/bloc/nearby_event.dart';
@@ -27,7 +29,15 @@ Future<void> bootstrap(AppConfig config) async {
   }
   await initDependencies(config: config);
 
-  final router = AppRouter.createRouter();
+  var initialLocation = AppRoutes.splash;
+  if (!config.useMockData) {
+    final token = await sl<TokenProvider>().getIdToken();
+    if (token != null && token.isNotEmpty) {
+      initialLocation = AppRoutes.nearby;
+    }
+  }
+
+  final router = AppRouter.createRouter(initialLocation: initialLocation);
   runApp(ApproachableApp(router: router));
 }
 
