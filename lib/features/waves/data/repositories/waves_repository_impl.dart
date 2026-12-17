@@ -30,6 +30,10 @@ class WavesRepositoryImpl implements WavesRepository {
   WaveRequest _mapWave(Map<String, dynamic> json, [int index = 0]) {
     final sender = json['sender'] as Map<String, dynamic>? ??
         json['from'] as Map<String, dynamic>? ??
+        json['recipient'] as Map<String, dynamic>? ??
+        json['to'] as Map<String, dynamic>? ??
+        json['toMember'] as Map<String, dynamic>? ??
+        json['member'] as Map<String, dynamic>? ??
         const {};
     final name = (sender['name'] ?? json['memberName'] ?? 'Member').toString();
     final memberId =
@@ -77,6 +81,23 @@ class WavesRepositoryImpl implements WavesRepository {
     }
     final waves = await _dataSource.getIncomingWaves();
     return Right(waves);
+  }
+
+  @override
+  Future<Either<Failure, List<WaveRequest>>> getSentWaves() async {
+    if (!_useMockData && _remoteDataSource != null) {
+      final res = await _remoteDataSource.getSentWaves();
+      return res.map((json) {
+        final raw = json['waves'];
+        if (raw is! List) return const <WaveRequest>[];
+        return [
+          for (var i = 0; i < raw.length; i++)
+            if (raw[i] is Map<String, dynamic>)
+              _mapWave(raw[i] as Map<String, dynamic>, i),
+        ];
+      });
+    }
+    return const Right(<WaveRequest>[]);
   }
 
   @override

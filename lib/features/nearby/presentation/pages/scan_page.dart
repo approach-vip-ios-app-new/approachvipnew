@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/config/app_config.dart';
 import '../../../../core/di/injection_container.dart';
+import '../../../../core/network/live_location_tracker.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -128,6 +129,9 @@ class _ScanPageState extends State<ScanPage>
           setState(() => _busyLive = false);
         },
         (_) {
+          if (sl.isRegistered<LiveLocationTracker>()) {
+            sl<LiveLocationTracker>().stop();
+          }
           setState(() {
             _isLive = false;
             _liveReason = null;
@@ -262,6 +266,9 @@ class _ScanPageState extends State<ScanPage>
             _busyLive = false;
           });
           await _sendCurrentLocation(force: true);
+          if (sl.isRegistered<LiveLocationTracker>()) {
+            sl<LiveLocationTracker>().start();
+          }
         },
       );
       return;

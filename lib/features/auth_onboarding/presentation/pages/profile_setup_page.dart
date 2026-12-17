@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/utils/photo_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/routing/app_routes.dart';
@@ -350,10 +351,12 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
       maxHeight: 2048,
     );
     if (picked == null || !mounted) return;
-    setState(() => _photoPath = picked.path);
+    final croppedPath = await cropProfilePhoto(picked.path);
+    if (croppedPath == null || !mounted) return;
+    setState(() => _photoPath = croppedPath);
     bloc.add(
       ProfilePhotoUploadRequested(
-        filePath: picked.path,
+        filePath: croppedPath,
         fileName: picked.name,
       ),
     );

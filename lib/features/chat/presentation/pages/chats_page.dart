@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:approachable/core/di/injection_container.dart';
+import 'package:approachable/core/network/badge_counts_service.dart';
 import 'package:approachable/core/network/realtime_events_service.dart';
 import 'package:approachable/core/routing/app_routes.dart';
 import 'package:approachable/core/theme/app_colors.dart';
@@ -66,10 +67,16 @@ class _ChatsPageState extends State<ChatsPage> {
     super.dispose();
   }
 
-  Future<void> _openChat(BuildContext context, String chatId) async {
-    await context.push('/chat/$chatId');
+  Future<void> _openChat(BuildContext context, ChatThread thread) async {
+    if (thread.unreadCount > 0 && sl.isRegistered<BadgeCountsService>()) {
+      sl<BadgeCountsService>().decrementUnreadChats();
+    }
+    await context.push('/chat/${thread.id}');
     if (context.mounted) {
       context.read<ChatBloc>().add(const ChatsRequested());
+    }
+    if (sl.isRegistered<BadgeCountsService>()) {
+      sl<BadgeCountsService>().refreshChatsCount();
     }
   }
 
@@ -94,11 +101,58 @@ class _ChatsPageState extends State<ChatsPage> {
                       style: AppTypography.pageTitle(fontSize: 32),
                     ),
                     IconButton(
-                      onPressed: () => context.push(AppRoutes.incomingWaves),
-                      icon: const Icon(
-                        CupertinoIcons.heart,
-                        color: AppColors.ink,
-                        size: 24,
+                      onPressed: () async {
+                        await context.push(AppRoutes.incomingWaves);
+                        if (sl.isRegistered<BadgeCountsService>()) {
+                          sl<BadgeCountsService>().refreshWavesCount();
+                        }
+                      },
+                      icon: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          const Icon(
+                            CupertinoIcons.heart,
+                            color: AppColors.ink,
+                            size: 24,
+                          ),
+                          if (sl.isRegistered<BadgeCountsService>())
+                            ListenableBuilder(
+                              listenable: sl<BadgeCountsService>(),
+                              builder: (context, _) {
+                                final count =
+                                    sl<BadgeCountsService>().pendingWavesCount;
+                                if (count <= 0) return const SizedBox.shrink();
+                                return Positioned(
+                                  right: -6,
+                                  top: -4,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 5,
+                                      vertical: 1.5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.green,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    constraints: const BoxConstraints(
+                                      minWidth: 16,
+                                      minHeight: 16,
+                                    ),
+                                    child: Text(
+                                      count > 99 ? '99+' : '$count',
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        color: AppColors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        height: 1.1,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                        ],
                       ),
                       tooltip: 'Approach requests',
                     ),
@@ -218,7 +272,7 @@ class _ChatsPageState extends State<ChatsPage> {
                                   ),
                                   onTap: () => _openChat(
                                     context,
-                                    communityThreads[i].id,
+                                    communityThreads[i],
                                   ),
                                 ),
                                 if (i < communityThreads.length - 1)
@@ -251,7 +305,7 @@ class _ChatsPageState extends State<ChatsPage> {
                                 ),
                                 onTap: () => _openChat(
                                   context,
-                                  directThreads[i].id,
+                                  directThreads[i],
                                 ),
                               ),
                               if (i < directThreads.length - 1)
@@ -287,6 +341,7 @@ class _ChatThreadTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isUnread = thread.unreadCount > 0;
     final subtitleText = thread.kind == ChatKind.direct &&
             thread.messages.isNotEmpty
         ? thread.messages.last.body
@@ -331,15 +386,22 @@ class _ChatThreadTile extends StatelessWidget {
                     thread.title,
                     style: AppTypography.sectionTitle(
                       color: AppColors.ink,
-                    ).copyWith(fontSize: 16, fontWeight: FontWeight.w600),
+                    ).copyWith(
+                      fontSize: 16,
+                      fontWeight: isUnread ? FontWeight.w800 : FontWeight.w600,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),
                   Text(
                     subtitleText,
-                    style: AppTypography.body(color: AppColors.mute)
-                        .copyWith(fontSize: 14),
+                    style: AppTypography.body(
+                      color: isUnread ? AppColors.ink : AppColors.mute,
+                    ).copyWith(
+                      fontSize: 14,
+                      fontWeight: isUnread ? FontWeight.w700 : FontWeight.w400,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

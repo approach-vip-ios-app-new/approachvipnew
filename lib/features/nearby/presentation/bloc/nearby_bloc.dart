@@ -40,7 +40,8 @@ class NearbyBloc extends Bloc<NearbyEvent, NearbyState> {
     if (prev.discovery == null) emit(const NearbyLoading());
 
     final discoveryRes = await _getHomeDiscoveryUseCase(const NoParams());
-    final membersRes = await _getNearbyMembersUseCase(const NoParams());
+    final membersRes =
+        await _getNearbyMembersUseCase(const GetNearbyMembersParams());
 
     discoveryRes.fold(
       (f) => emit(NearbyError(f.message)),
@@ -93,7 +94,12 @@ class NearbyBloc extends Bloc<NearbyEvent, NearbyState> {
     Emitter<NearbyState> emit,
   ) async {
     final prev = _currentLoaded;
-    final res = await _getNearbyMembersUseCase(const NoParams());
+    final res = await _getNearbyMembersUseCase(
+      GetNearbyMembersParams(
+        radiusMiles: event.radiusMiles,
+        reason: event.reason,
+      ),
+    );
     res.fold(
       (f) => emit(NearbyError(f.message)),
       (members) => emit(prev.copyWith(members: members)),

@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/di/injection_container.dart';
+import '../../core/network/badge_counts_service.dart';
 import '../../core/network/realtime_events_service.dart';
 import '../../core/theme/app_colors.dart';
 
@@ -31,6 +32,9 @@ class _AppBottomNavShellState extends State<AppBottomNavShell>
     WidgetsBinding.instance.addObserver(this);
     if (sl.isRegistered<RealtimeEventsService>()) {
       sl<RealtimeEventsService>().connect();
+    }
+    if (sl.isRegistered<BadgeCountsService>()) {
+      sl<BadgeCountsService>().refreshAll();
     }
   }
 
@@ -101,11 +105,52 @@ class _AppBottomNavShellState extends State<AppBottomNavShell>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        SvgPicture.asset(
-                          tab.iconPath,
-                          width: 24,
-                          height: 24,
-                          colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            SvgPicture.asset(
+                              tab.iconPath,
+                              width: 24,
+                              height: 24,
+                              colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                            ),
+                            if (index == 3 && sl.isRegistered<BadgeCountsService>())
+                              ListenableBuilder(
+                                listenable: sl<BadgeCountsService>(),
+                                builder: (context, _) {
+                                  final count = sl<BadgeCountsService>().totalUnreadChats;
+                                  if (count <= 0) return const SizedBox.shrink();
+                                  return Positioned(
+                                    right: -8,
+                                    top: -4,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 5,
+                                        vertical: 1.5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.green,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      constraints: const BoxConstraints(
+                                        minWidth: 16,
+                                        minHeight: 16,
+                                      ),
+                                      child: Text(
+                                        count > 99 ? '99+' : '$count',
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          color: AppColors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                          height: 1.1,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                          ],
                         ),
                         const SizedBox(height: 4),
                         Text(

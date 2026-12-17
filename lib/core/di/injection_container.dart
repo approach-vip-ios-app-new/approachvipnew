@@ -68,6 +68,8 @@ import '../../features/waves/presentation/bloc/waves_bloc.dart';
 import '../config/app_config.dart';
 import '../network/api_client.dart';
 import '../network/app_config_remote_datasource.dart';
+import '../network/badge_counts_service.dart';
+import '../network/live_location_tracker.dart';
 import '../network/realtime_events_service.dart';
 import '../network/token_provider.dart';
 
@@ -107,6 +109,14 @@ void _registerNetwork(AppConfig config) {
     ..registerLazySingleton<RealtimeEventsService>(
       () => RealtimeEventsService(config: config, tokenProvider: sl()),
     )
+    ..registerLazySingleton<BadgeCountsService>(
+      () => BadgeCountsService(
+        config: config,
+        chatRemoteDataSource: sl(),
+        wavesRemoteDataSource: sl(),
+        realtimeEventsService: sl(),
+      ),
+    )
     ..registerLazySingleton<ApiClient>(
       () => ApiClient(dio: sl(), tokenProvider: sl()),
     )
@@ -115,6 +125,12 @@ void _registerNetwork(AppConfig config) {
     )
     ..registerLazySingleton<LiveRemoteDataSource>(
       () => LiveRemoteDataSource(sl()),
+    )
+    ..registerLazySingleton<LiveLocationTracker>(
+      () => LiveLocationTracker(
+        config: config,
+        liveRemoteDataSource: sl(),
+      ),
     )
     ..registerLazySingleton<WavesRemoteDataSource>(
       () => WavesRemoteDataSource(sl()),

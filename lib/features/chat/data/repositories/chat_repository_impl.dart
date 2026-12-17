@@ -79,6 +79,10 @@ class ChatRepositoryImpl implements ChatRepository {
             other['id'] ??
             other['uid'])
         ?.toString();
+    final unreadRaw = json['unreadCount'] ?? json['unread_count'];
+    final unreadCount = unreadRaw is int
+        ? unreadRaw
+        : int.tryParse(unreadRaw?.toString() ?? '') ?? 0;
     final thread = ChatThread(
       id: id,
       title: name,
@@ -88,6 +92,7 @@ class ChatRepositoryImpl implements ChatRepository {
       initials: _initialsFor(name),
       gradientIndex: index % 6,
       kind: ChatKind.direct,
+      unreadCount: unreadCount,
     );
     _connectionMeta[id] = thread;
     return thread;

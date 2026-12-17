@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../../../core/utils/photo_cropper.dart';
 
 import '../../../../core/config/app_config.dart';
 import '../../../../core/di/injection_container.dart';
@@ -128,7 +129,9 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
       maxHeight: 2048,
     );
     if (picked == null || !mounted) return;
-    setState(() => _newPhotoPath = picked.path);
+    final croppedPath = await cropProfilePhoto(picked.path);
+    if (croppedPath == null || !mounted) return;
+    setState(() => _newPhotoPath = croppedPath);
   }
 
   Future<void> _save() async {

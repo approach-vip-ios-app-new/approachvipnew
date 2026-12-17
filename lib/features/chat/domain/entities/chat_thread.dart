@@ -31,6 +31,7 @@ class ChatThread extends Equatable {
     this.gradientIndex = 0,
     this.kind = ChatKind.direct,
     this.messages = const [],
+    this.unreadCount = 0,
   });
 
   final String id;
@@ -41,11 +42,13 @@ class ChatThread extends Equatable {
   final int gradientIndex;
   final ChatKind kind;
   final List<ChatMessage> messages;
+  final int unreadCount;
 
   ChatThread copyWith({
     String? subtitle,
     String? otherMemberId,
     List<ChatMessage>? messages,
+    int? unreadCount,
   }) {
     return ChatThread(
       id: id,
@@ -56,6 +59,7 @@ class ChatThread extends Equatable {
       gradientIndex: gradientIndex,
       kind: kind,
       messages: messages ?? this.messages,
+      unreadCount: unreadCount ?? this.unreadCount,
     );
   }
 
@@ -69,5 +73,6 @@ class ChatThread extends Equatable {
         gradientIndex,
         kind,
         messages,
+        unreadCount,
       ];
 }

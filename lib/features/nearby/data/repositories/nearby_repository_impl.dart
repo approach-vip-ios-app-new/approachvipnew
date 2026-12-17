@@ -173,9 +173,15 @@ class NearbyRepositoryImpl implements NearbyRepository {
   }
 
   @override
-  Future<Either<Failure, List<NearbyMember>>> getNearbyMembers() async {
+  Future<Either<Failure, List<NearbyMember>>> getNearbyMembers({
+    double? radiusMiles,
+    String? reason,
+  }) async {
     if (!_useMockData && _liveRemoteDataSource != null) {
-      final res = await _liveRemoteDataSource.getNearby();
+      final res = await _liveRemoteDataSource.getNearby(
+        radiusMiles: radiusMiles,
+        reason: reason,
+      );
       return res.map((json) {
         final raw = json['members'];
         if (raw is! List) return const <NearbyMember>[];

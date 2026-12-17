@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:approachable/core/di/injection_container.dart';
 import 'package:approachable/core/routing/app_routes.dart';
 import 'package:approachable/core/theme/app_colors.dart';
 import 'package:approachable/core/theme/app_typography.dart';
 import 'package:approachable/features/waves/domain/entities/wave_request.dart';
+import 'package:approachable/features/waves/domain/repositories/waves_repository.dart';
 import 'package:approachable/features/waves/presentation/bloc/waves_bloc.dart';
 import 'package:approachable/features/waves/presentation/bloc/waves_event.dart';
 import 'package:approachable/features/waves/presentation/bloc/waves_state.dart';
@@ -15,8 +17,37 @@ import 'package:approachable/shared/widgets/app_button.dart';
 import 'package:approachable/shared/widgets/app_icon_button.dart';
 import 'package:approachable/shared/widgets/responsive_container.dart';
 
-class IncomingWavesPage extends StatelessWidget {
+class IncomingWavesPage extends StatefulWidget {
   const IncomingWavesPage({super.key});
+
+  @override
+  State<IncomingWavesPage> createState() => _IncomingWavesPageState();
+}
+
+class _IncomingWavesPageState extends State<IncomingWavesPage> {
+  bool _showSent = false;
+  bool _loadingSent = false;
+  List<WaveRequest> _sentWaves = const [];
+  String? _sentError;
+
+  Future<void> _loadSentWaves() async {
+    setState(() {
+      _loadingSent = true;
+      _sentError = null;
+    });
+    final res = await sl<WavesRepository>().getSentWaves();
+    if (!mounted) return;
+    res.fold(
+      (f) => setState(() {
+        _loadingSent = false;
+        _sentError = f.message;
+      }),
+      (waves) => setState(() {
+        _loadingSent = false;
+        _sentWaves = waves;
+      }),
+    );
+  }
 
   static const _gradients = [
     AppColors.avatarG1,
@@ -58,8 +89,129 @@ class IncomingWavesPage extends StatelessWidget {
                   'Approach requests',
                   style: AppTypography.pageTitle(fontSize: 30),
                 ),
-                const SizedBox(height: 16),
-                Expanded(
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Received'),
+                      selected: !_showSent,
+                      onSelected: (_) => setState(() => _showSent = false),
+                      selectedColor: AppColors.ink,
+                      backgroundColor: AppColors.white,
+                      labelStyle: TextStyle(
+                        color: !_showSent ? AppColors.white : AppColors.ink,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: const Text('Sent'),
+                      selected: _showSent,
+                      onSelected: (_) {
+                        setState(() => _showSent = true);
+                        _loadSentWaves();
+                      },
+                      selectedColor: AppColors.ink,
+                      backgroundColor: AppColors.white,
+                      labelStyle: TextStyle(
+                        color: _showSent ? AppColors.white : AppColors.ink,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (_showSent)
+                  Expanded(
+                    child: _loadingSent
+                        ? const Center(child: CircularProgressIndicator())
+                        : _sentError != null
+                            ? Center(
+                                child: Text(
+                                  _sentError!,
+                                  style: AppTypography.body(color: AppColors.mute),
+                                ),
+                              )
+                            : _sentWaves.isEmpty
+                                ? Center(
+                                    child: Text(
+                                      'No sent approach requests yet.',
+                                      style: AppTypography.body(
+                                        color: AppColors.mute,
+                                      ),
+                                    ),
+                                  )
+                                : ListView.separated(
+                                    itemCount: _sentWaves.length,
+                                    separatorBuilder: (_, _) =>
+                                        const SizedBox(height: 12),
+                                    itemBuilder: (context, i) {
+                                      final w = _sentWaves[i];
+                                      final statusLabel = switch (w.status) {
+                                        WaveStatus.accepted => 'Accepted',
+                                        WaveStatus.pending ||
+                                        WaveStatus.declined =>
+                                          'Pending',
+                                      };
+                                      return Container(
+                                        padding: const EdgeInsets.all(14),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.white,
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                          border:
+                                              Border.all(color: AppColors.line),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            AppAvatar(
+                                              initials: w.memberInitials,
+                                              size: 44,
+                                              gradient: _gradientFor(i),
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    w.memberName,
+                                                    style: AppTypography
+                                                        .sectionTitle(
+                                                      color: AppColors.ink,
+                                                    ).copyWith(fontSize: 16),
+                                                  ),
+                                                  if (w.note.isNotEmpty)
+                                                    Text(
+                                                      w.note,
+                                                      style: AppTypography.body(
+                                                        color: AppColors.mute,
+                                                      ).copyWith(fontSize: 13),
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                    ),
+                                                ],
+                                              ),
+                                            ),
+                                            Text(
+                                              statusLabel,
+                                              style: AppTypography.body(
+                                                color: AppColors.mute,
+                                              ).copyWith(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                  ),
+                  )
+                else
+                  Expanded(
                   child: BlocConsumer<WavesBloc, WavesState>(
                     listener: (context, state) {
                       if (state is WaveAcceptedState) {

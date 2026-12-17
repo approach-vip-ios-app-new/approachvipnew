@@ -48,7 +48,13 @@ final class HomeDateSelected extends NearbyEvent {
 }
 
 final class NearbyMembersRequested extends NearbyEvent {
-  const NearbyMembersRequested();
+  const NearbyMembersRequested({this.radiusMiles, this.reason});
+
+  final double? radiusMiles;
+  final String? reason;
+
+  @override
+  List<Object?> get props => [radiusMiles, reason];
 }
 
 final class NearbyGhostModeToggled extends NearbyEvent {
