@@ -188,7 +188,7 @@ class MemberMiniProfilePage extends StatelessWidget {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          '${member.hereFor.join(' · ')} · ${member.distanceBand.label}',
+                          '${member.hereFor.map((s) => s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}').join(' · ')} · ${member.distanceBand.label}',
                           style: AppTypography.body(
                             color: AppColors.cream.withValues(alpha: 0.6),
                           ).copyWith(fontSize: 13.5),

@@ -46,7 +46,7 @@ class RealtimeEventsService {
     );
   }
 
-  Future<void> connect() async {
+  Future<void> connect({bool forceRefreshToken = false}) async {
     if (_config.useMockData) return;
     if (_connected || _connecting) return;
 
@@ -54,7 +54,9 @@ class RealtimeEventsService {
     _connecting = true;
 
     try {
-      final token = await _tokenProvider.getIdToken();
+      final token = await _tokenProvider.getIdToken(
+        forceRefresh: forceRefreshToken,
+      );
       if (token == null || token.isEmpty) {
         _connecting = false;
         return;
@@ -107,6 +109,7 @@ class RealtimeEventsService {
   }
 
   void _handleDisconnect() {
+    final closeCode = _channel?.closeCode;
     _connected = false;
     _connecting = false;
     _ready = false;
@@ -114,18 +117,24 @@ class RealtimeEventsService {
     _subscription = null;
     _channel = null;
 
+    if (closeCode == 4403) {
+      _manuallyClosed = true;
+      _eventsController.add({'type': 'auth.revoked'});
+      return;
+    }
+
     if (!_manuallyClosed && !_config.useMockData) {
-      _scheduleReconnect();
+      _scheduleReconnect(forceRefreshToken: closeCode == 4401);
     }
   }
 
-  void _scheduleReconnect() {
+  void _scheduleReconnect({bool forceRefreshToken = false}) {
     _reconnectTimer?.cancel();
-    final seconds = (2 << _reconnectAttempt).clamp(2, 15);
+    final seconds = forceRefreshToken ? 1 : (2 << _reconnectAttempt).clamp(2, 15);
     _reconnectAttempt = (_reconnectAttempt + 1).clamp(0, 4);
     _reconnectTimer = Timer(Duration(seconds: seconds), () {
       if (!_manuallyClosed) {
-        connect();
+        connect(forceRefreshToken: forceRefreshToken);
       }
     });
   }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -7,6 +8,8 @@ import 'package:go_router/go_router.dart';
 import '../../core/di/injection_container.dart';
 import '../../core/network/badge_counts_service.dart';
 import '../../core/network/realtime_events_service.dart';
+import '../../core/network/token_provider.dart';
+import '../../core/routing/app_routes.dart';
 import '../../core/theme/app_colors.dart';
 
 /// Frosted 5-tab bottom navigation shell using SVG assets from `assets/icons/`.
@@ -25,6 +28,7 @@ class AppBottomNavShell extends StatefulWidget {
 class _AppBottomNavShellState extends State<AppBottomNavShell>
     with WidgetsBindingObserver {
   StatefulNavigationShell get navigationShell => widget.navigationShell;
+  StreamSubscription<Map<String, dynamic>>? _wsSub;
 
   @override
   void initState() {
@@ -32,6 +36,22 @@ class _AppBottomNavShellState extends State<AppBottomNavShell>
     WidgetsBinding.instance.addObserver(this);
     if (sl.isRegistered<RealtimeEventsService>()) {
       sl<RealtimeEventsService>().connect();
+      _wsSub = sl<RealtimeEventsService>().events.listen((event) async {
+        if (event['type']?.toString() == 'auth.revoked' && mounted) {
+          if (sl.isRegistered<BadgeCountsService>()) {
+            sl<BadgeCountsService>().clear();
+          }
+          if (sl.isRegistered<TokenProvider>()) {
+            final tp = sl<TokenProvider>();
+            if (tp is LocalTokenProvider) {
+              tp.setToken(null);
+            }
+          }
+          if (mounted) {
+            context.go(AppRoutes.welcome);
+          }
+        }
+      });
     }
     if (sl.isRegistered<BadgeCountsService>()) {
       sl<BadgeCountsService>().refreshAll();
@@ -48,6 +68,7 @@ class _AppBottomNavShellState extends State<AppBottomNavShell>
 
   @override
   void dispose() {
+    _wsSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

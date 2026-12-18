@@ -29,7 +29,9 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     ChatsRequested event,
     Emitter<ChatState> emit,
   ) async {
-    emit(const ChatLoading());
+    if (state is! ChatsLoaded) {
+      emit(const ChatLoading());
+    }
     final result = await _getChats(NoParams());
     result.fold(
       (failure) => emit(ChatError(failure.message)),

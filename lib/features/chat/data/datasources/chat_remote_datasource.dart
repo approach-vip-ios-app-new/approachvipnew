@@ -9,8 +9,9 @@ class ChatRemoteDataSource {
 
   final ApiClient _apiClient;
 
-  Future<Either<Failure, Map<String, dynamic>>> getConnections() {
-    return _apiClient.get('connections/', requiresAuth: true);
+  Future<Either<Failure, Map<String, dynamic>>> getConnections({int offset = 0}) {
+    final path = offset > 0 ? 'connections/?offset=$offset' : 'connections/';
+    return _apiClient.get(path, requiresAuth: true);
   }
 
   Future<Either<Failure, Map<String, dynamic>>> unmatch(String connectionId) {

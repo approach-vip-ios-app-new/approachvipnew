@@ -163,20 +163,34 @@ class ChatRepositoryImpl implements ChatRepository {
     if (!_useMockData && _remoteDataSource != null) {
       final local = await _dataSource.getChats();
       final special = local.where((t) => _isLocalSpecialThread(t.id)).toList();
-      final res = await _remoteDataSource.getConnections();
-      return res.map((json) {
+      final direct = <ChatThread>[];
+      var offset = 0;
+      var hasMore = true;
+
+      while (hasMore) {
+        final res = await _remoteDataSource.getConnections(offset: offset);
+        if (res.isLeft()) {
+          if (offset == 0) {
+            return res.map((_) => const <ChatThread>[]);
+          }
+          break;
+        }
+        final json = res.getOrElse(() => const {});
         final raw = json['connections'] ?? json['results'];
-        final direct = <ChatThread>[];
+        final pageCount = raw is List ? raw.length : 0;
         if (raw is List) {
           for (var i = 0; i < raw.length; i++) {
             final item = raw[i];
             if (item is Map<String, dynamic>) {
-              direct.add(_mapConnection(item, i));
+              direct.add(_mapConnection(item, direct.length));
             }
           }
         }
-        return [...special, ...direct];
-      });
+        hasMore = json['hasMore'] == true && pageCount > 0;
+        offset += pageCount;
+      }
+
+      return Right([...special, ...direct]);
     }
     final list = await _dataSource.getChats();
     return Right(list);
