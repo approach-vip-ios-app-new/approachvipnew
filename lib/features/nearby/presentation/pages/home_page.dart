@@ -220,11 +220,17 @@ class _HomePageState extends State<HomePage> {
                                   ),
                                 ),
                                 const SizedBox(height: 10),
-                                Text(
-                                  'Approachable',
-                                  style: AppTypography.wordmark(
-                                    fontSize: 44,
-                                    color: AppColors.cream,
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    'Approachable',
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: AppTypography.wordmark(
+                                      fontSize: 44,
+                                      color: AppColors.cream,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: 8),

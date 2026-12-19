@@ -25,7 +25,6 @@ class ProfileSetupPage extends StatefulWidget {
 
 class _ProfileSetupPageState extends State<ProfileSetupPage> {
   final _nameController = TextEditingController();
-  final _ageController = TextEditingController();
   final _bioController = TextEditingController();
   final _customVibeController = TextEditingController();
 
@@ -61,7 +60,6 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
   @override
   void dispose() {
     _nameController.dispose();
-    _ageController.dispose();
     _bioController.dispose();
     _customVibeController.dispose();
     super.dispose();
@@ -144,26 +142,10 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: AppTextField(
-                        controller: _nameController,
-                        hintText: 'First name',
-                        textCapitalization: TextCapitalization.words,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      flex: 1,
-                      child: AppTextField(
-                        controller: _ageController,
-                        hintText: 'Age',
-                        keyboardType: TextInputType.number,
-                      ),
-                    ),
-                  ],
+                AppTextField(
+                  controller: _nameController,
+                  hintText: 'First name',
+                  textCapitalization: TextCapitalization.words,
                 ),
                 const SizedBox(height: 12),
                 InkWell(
@@ -183,7 +165,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                         Text(
                           _dateOfBirth == null
                               ? 'Date of birth (18+ required)'
-                              : 'DOB: ${_formatDob(_dateOfBirth!)}',
+                              : 'DOB: ${_formatDob(_dateOfBirth!)} · ${_calculateAge(_dateOfBirth!)} yrs',
                           style: AppTypography.body(
                             color: _dateOfBirth == null
                                 ? AppColors.mute
@@ -362,6 +344,16 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
     );
   }
 
+  int _calculateAge(DateTime dob) {
+    final now = DateTime.now();
+    var age = now.year - dob.year;
+    if (now.month < dob.month ||
+        (now.month == dob.month && now.day < dob.day)) {
+      age--;
+    }
+    return age;
+  }
+
   Future<void> _pickDateOfBirth() async {
     final now = DateTime.now();
     final initial = _dateOfBirth ?? DateTime(now.year - 22, now.month, now.day);
@@ -372,14 +364,8 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
       lastDate: now,
     );
     if (picked == null || !mounted) return;
-    var age = now.year - picked.year;
-    if (now.month < picked.month ||
-        (now.month == picked.month && now.day < picked.day)) {
-      age--;
-    }
     setState(() {
       _dateOfBirth = picked;
-      _ageController.text = '$age';
     });
   }
 
@@ -395,7 +381,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
       );
       return;
     }
-    final parsedAge = int.tryParse(_ageController.text.trim()) ?? 0;
+    final derivedAge = _dateOfBirth != null ? _calculateAge(_dateOfBirth!) : 0;
     final combinedVibes = [
       ..._vibes,
       if (_otherOpen && _customVibeController.text.trim().isNotEmpty)
@@ -405,7 +391,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
     context.read<AuthOnboardingBloc>().add(
           ProfileSetupSaved(
             name: _nameController.text,
-            age: parsedAge,
+            age: derivedAge,
             dateOfBirth:
                 _dateOfBirth != null ? _formatDob(_dateOfBirth!) : null,
             vibes: combinedVibes,

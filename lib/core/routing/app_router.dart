@@ -248,12 +248,19 @@ abstract final class AppRouter {
           path: AppRoutes.activityDetail,
           name: 'activityDetail',
           parentNavigatorKey: rootNavigatorKey,
-          builder: (context, state) {
+          pageBuilder: (context, state) {
             final id = state.pathParameters['id'] ?? 'a1';
-            return BlocProvider<ActivitiesBloc>(
-              create: (_) =>
-                  sl<ActivitiesBloc>()..add(ActivityDetailRequested(id)),
-              child: ActivityDetailPage(activityId: id),
+            return CustomTransitionPage(
+              key: state.pageKey,
+              barrierColor: AppColors.darkBackground,
+              transitionsBuilder:
+                  (context, animation, secondaryAnimation, child) =>
+                      FadeTransition(opacity: animation, child: child),
+              child: BlocProvider<ActivitiesBloc>(
+                create: (_) =>
+                    sl<ActivitiesBloc>()..add(ActivityDetailRequested(id)),
+                child: ActivityDetailPage(activityId: id),
+              ),
             );
           },
         ),

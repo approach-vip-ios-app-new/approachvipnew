@@ -160,6 +160,31 @@ class ActivityDetailPage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (activity.category.isNotEmpty) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.white.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: AppColors.white.withValues(alpha: 0.2),
+                              ),
+                            ),
+                            child: Text(
+                              activity.category,
+                              style: AppTypography.body(
+                                color: AppColors.cream,
+                              ).copyWith(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                        ],
                         Text(
                           activity.title,
                           style: AppTypography.pageTitle(

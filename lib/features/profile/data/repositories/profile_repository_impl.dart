@@ -12,19 +12,23 @@ import '../datasources/profile_mock_datasource.dart';
 import '../datasources/profile_remote_datasource.dart';
 
 class ProfileRepositoryImpl implements ProfileRepository {
-  const ProfileRepositoryImpl(
+  ProfileRepositoryImpl(
     this._dataSource, {
-    this._remoteDataSource,
-    this._profileRemoteDataSource,
-    this._tokenProvider,
-    this._useMockData = true,
-  });
+    AuthOnboardingRemoteDataSource? remoteDataSource,
+    ProfileRemoteDataSource? profileRemoteDataSource,
+    TokenProvider? tokenProvider,
+    bool useMockData = true,
+  })  : _remoteDataSource = remoteDataSource,
+        _profileRemoteDataSource = profileRemoteDataSource,
+        _tokenProvider = tokenProvider,
+        _useMockData = useMockData;
 
   final ProfileMockDataSource _dataSource;
   final AuthOnboardingRemoteDataSource? _remoteDataSource;
   final ProfileRemoteDataSource? _profileRemoteDataSource;
   final TokenProvider? _tokenProvider;
   final bool _useMockData;
+  MemberProfile? _cachedProfile;
 
   String _initialsFor(String name) {
     final trimmed = name.trim();
@@ -102,20 +106,25 @@ class ProfileRepositoryImpl implements ProfileRepository {
             );
           }
 
-          return Right(
-            MemberProfile(
-              id: me.uid,
-              name: me.name.isNotEmpty ? me.name : 'Member',
-              age: me.age ?? 18,
-              initials: _initialsFor(me.name),
-              imageUrl: me.photoUrl,
-              vibes: me.vibes,
-              bio: me.bio,
-              referralCode: referral,
-              invites: invites,
-              blockedMembers: blocked,
-            ),
+          final profile = MemberProfile(
+            id: me.uid,
+            name: me.name.isNotEmpty ? me.name : 'Member',
+            age: me.age ?? 18,
+            initials: _initialsFor(me.name),
+            imageUrl: me.photoUrl,
+            vibes: me.vibes,
+            bio: me.bio,
+            referralCode: referral,
+            invites: invites,
+            blockedMembers: blocked,
+            onlineAllDay: _cachedProfile?.onlineAllDay ?? false,
+            ghostMode: _cachedProfile?.ghostMode ?? false,
+            minAge: _cachedProfile?.minAge ?? 18,
+            maxAge: _cachedProfile?.maxAge,
+            sharedVibesOnly: _cachedProfile?.sharedVibesOnly ?? false,
           );
+          _cachedProfile = profile;
+          return Right(profile);
         },
       );
     }
@@ -127,12 +136,28 @@ class ProfileRepositoryImpl implements ProfileRepository {
   Future<Either<Failure, MemberProfile>> toggleOnlineAllDay(
     bool enabled,
   ) async {
+    if (!_useMockData) {
+      final current = _cachedProfile;
+      if (current != null) {
+        _cachedProfile = current.copyWith(onlineAllDay: enabled);
+        return Right(_cachedProfile!);
+      }
+      return getProfile();
+    }
     final profile = await _dataSource.toggleOnlineAllDay(enabled);
     return Right(profile);
   }
 
   @override
   Future<Either<Failure, MemberProfile>> toggleGhostMode(bool enabled) async {
+    if (!_useMockData) {
+      final current = _cachedProfile;
+      if (current != null) {
+        _cachedProfile = current.copyWith(ghostMode: enabled);
+        return Right(_cachedProfile!);
+      }
+      return getProfile();
+    }
     final profile = await _dataSource.toggleGhostMode(enabled);
     return Right(profile);
   }
@@ -144,6 +169,19 @@ class ProfileRepositoryImpl implements ProfileRepository {
     bool clearMaxAge = false,
     bool? sharedVibesOnly,
   }) async {
+    if (!_useMockData) {
+      final current = _cachedProfile;
+      if (current != null) {
+        _cachedProfile = current.copyWith(
+          minAge: minAge,
+          maxAge: maxAge,
+          clearMaxAge: clearMaxAge,
+          sharedVibesOnly: sharedVibesOnly,
+        );
+        return Right(_cachedProfile!);
+      }
+      return getProfile();
+    }
     final profile = await _dataSource.updateApproachFilters(
       minAge: minAge,
       maxAge: maxAge,

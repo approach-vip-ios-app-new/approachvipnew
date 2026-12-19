@@ -54,10 +54,17 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     OnlineAllDayToggled event,
     Emitter<ProfileState> emit,
   ) async {
+    final prev = state;
     final result = await _toggleOnlineAllDayUseCase(event.enabled);
     result.fold(
       (failure) => emit(ProfileError(failure.message)),
-      (profile) => emit(ProfileLoaded(profile)),
+      (profile) {
+        if (prev is ProfileLoaded) {
+          emit(ProfileLoaded(prev.profile.copyWith(onlineAllDay: event.enabled)));
+        } else {
+          emit(ProfileLoaded(profile));
+        }
+      },
     );
   }
 
@@ -65,10 +72,17 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     GhostModeToggled event,
     Emitter<ProfileState> emit,
   ) async {
+    final prev = state;
     final result = await _toggleGhostModeUseCase(event.enabled);
     result.fold(
       (failure) => emit(ProfileError(failure.message)),
-      (profile) => emit(ProfileLoaded(profile)),
+      (profile) {
+        if (prev is ProfileLoaded) {
+          emit(ProfileLoaded(prev.profile.copyWith(ghostMode: event.enabled)));
+        } else {
+          emit(ProfileLoaded(profile));
+        }
+      },
     );
   }
 
@@ -76,6 +90,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     ApproachFiltersUpdated event,
     Emitter<ProfileState> emit,
   ) async {
+    final prev = state;
     final result = await _updateApproachFiltersUseCase(
       UpdateApproachFiltersParams(
         minAge: event.minAge,
@@ -86,7 +101,22 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     );
     result.fold(
       (failure) => emit(ProfileError(failure.message)),
-      (profile) => emit(ProfileLoaded(profile)),
+      (profile) {
+        if (prev is ProfileLoaded) {
+          emit(
+            ProfileLoaded(
+              prev.profile.copyWith(
+                minAge: event.minAge,
+                maxAge: event.maxAge,
+                clearMaxAge: event.clearMaxAge,
+                sharedVibesOnly: event.sharedVibesOnly,
+              ),
+            ),
+          );
+        } else {
+          emit(ProfileLoaded(profile));
+        }
+      },
     );
   }
 

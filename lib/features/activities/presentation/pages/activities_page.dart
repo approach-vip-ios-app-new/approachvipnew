@@ -12,6 +12,8 @@ import 'package:approachable/features/activities/domain/entities/activity_item.d
 import 'package:approachable/features/activities/presentation/bloc/activities_bloc.dart';
 import 'package:approachable/features/activities/presentation/bloc/activities_event.dart';
 import 'package:approachable/features/activities/presentation/bloc/activities_state.dart';
+import 'package:approachable/features/nearby/presentation/bloc/nearby_bloc.dart';
+import 'package:approachable/features/nearby/presentation/bloc/nearby_state.dart';
 import 'package:approachable/shared/widgets/app_button.dart';
 import 'package:approachable/shared/widgets/app_chip.dart';
 import 'package:approachable/shared/widgets/responsive_container.dart';
@@ -27,16 +29,6 @@ class ActivitiesPage extends StatelessWidget {
     'Miami',
     'Houston',
     'Charlotte',
-  ];
-
-  static const _categories = [
-    'All',
-    'Free activities',
-    'Cafés',
-    'Med spas',
-    'Nightlife',
-    'Fitness',
-    'Networking',
   ];
 
   static const _partnerCategories = ['Cafés', 'Med spas'];
@@ -205,24 +197,43 @@ class ActivitiesPage extends StatelessWidget {
                     ],
                   ],
                   const SizedBox(height: 16),
-                  SizedBox(
-                    height: 36,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: _categories.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (context, index) {
-                        final category = _categories[index];
-                        return AppChip(
-                          label: category,
-                          darkSurface: true,
-                          selected: state.selectedCategory == category,
-                          onTap: () => context
-                              .read<ActivitiesBloc>()
-                              .add(ActivitiesCategoryChanged(category)),
-                        );
-                      },
-                    ),
+                  Builder(
+                    builder: (context) {
+                      final nearbyState = context.watch<NearbyBloc>().state;
+                      final homeCats = nearbyState is NearbyLoaded
+                          ? (nearbyState.discovery?.categories
+                                  .map((c) => c.name)
+                                  .toList() ??
+                              const <String>[])
+                          : const <String>[];
+                      final categories = <String>[
+                        'All',
+                        ...{
+                          ...homeCats,
+                          for (final a in state.activities)
+                            if (a.category.isNotEmpty) a.category,
+                        },
+                      ];
+                      return SizedBox(
+                        height: 36,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: categories.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 8),
+                          itemBuilder: (context, index) {
+                            final category = categories[index];
+                            return AppChip(
+                              label: category,
+                              darkSurface: true,
+                              selected: state.selectedCategory == category,
+                              onTap: () => context
+                                  .read<ActivitiesBloc>()
+                                  .add(ActivitiesCategoryChanged(category)),
+                            );
+                          },
+                        ),
+                      );
+                    },
                   ),
                   for (final section in partnerSections) ...[
                     const SizedBox(height: 22),

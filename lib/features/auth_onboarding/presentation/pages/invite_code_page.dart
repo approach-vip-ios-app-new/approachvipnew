@@ -58,7 +58,13 @@ class _InviteCodePageState extends State<InviteCodePage> {
                   children: [
                   AppIconButton(
                     icon: CupertinoIcons.back,
-                    onPressed: () => context.pop(),
+                    onPressed: () {
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go(AppRoutes.signIn);
+                      }
+                    },
                   ),
                   const SizedBox(height: 28),
                   Text(

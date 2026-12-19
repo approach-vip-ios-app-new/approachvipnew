@@ -175,11 +175,16 @@ class _SplashPageState extends State<SplashPage> {
                             ),
                           ),
                           const SizedBox(height: 10),
-                          Text(
-                            'Approachable',
-                            style: AppTypography.wordmark(
-                              fontSize: 48,
-                              color: AppColors.white,
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'Approachable',
+                              maxLines: 1,
+                              softWrap: false,
+                              style: AppTypography.wordmark(
+                                fontSize: 48,
+                                color: AppColors.white,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 14),

@@ -179,41 +179,6 @@ class _ProfileContent extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              SizedBox(
-                height: 44,
-                width: double.infinity,
-                child: Material(
-                  color: AppColors.ink,
-                  borderRadius: BorderRadius.circular(10),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: () => _copyText(
-                      context,
-                      'Join me on Approachable. Referral code: ${profile.referralCode}',
-                      'Referral invite copied',
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.share_outlined,
-                          size: 16,
-                          color: AppColors.white,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Invite friends',
-                          style: AppTypography.button(
-                            color: AppColors.white,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
             ],
           ),
         ),
@@ -262,15 +227,15 @@ class _ProfileContent extends StatelessWidget {
                     ),
                     if (!invite.used)
                       AppIconButton(
-                        icon: CupertinoIcons.share,
+                        icon: CupertinoIcons.doc_on_doc,
                         size: 42,
                         backgroundColor: AppColors.ink,
                         borderColor: AppColors.ink,
                         iconColor: AppColors.white,
                         onPressed: () => _copyText(
                           context,
-                          'Join me on Approachable. Invite code: ${invite.code}',
-                          'Invite copied',
+                          invite.code,
+                          'Invite code copied',
                         ),
                       ),
                   ],
@@ -321,12 +286,26 @@ class _ProfileContent extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Ghost Mode',
-              style: AppTypography.body(color: AppColors.ink),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Ghost Mode',
+                    style: AppTypography.body(color: AppColors.ink),
+                  ),
+                  Text(
+                    profile.ghostMode
+                        ? 'You are hidden from nearby scans'
+                        : 'Hide yourself from nearby scans while browsing',
+                    style: AppTypography.body(color: AppColors.mute)
+                        .copyWith(fontSize: 12),
+                  ),
+                ],
+              ),
             ),
+            const SizedBox(width: 12),
             Switch.adaptive(
               value: profile.ghostMode,
               activeTrackColor: AppColors.green,
@@ -451,29 +430,6 @@ class _ProfileContent extends StatelessWidget {
             ),
           ),
         ),
-
-        // Your Activities Section
-        const SizedBox(height: 22),
-        Text(
-          'Your activities',
-          style: AppTypography.body(color: AppColors.ink)
-              .copyWith(fontWeight: FontWeight.w600, fontSize: 14),
-        ),
-        if (profile.hostedActivities.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          ...profile.hostedActivities.map(
-            (a) => Column(
-              children: [
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text('${a.title} · ${a.status}'),
-                  onTap: () => context.push('/activities/${a.id}'),
-                ),
-                const Divider(color: AppColors.line, height: 1),
-              ],
-            ),
-          ),
-        ],
 
         // Account Actions
         const SizedBox(height: 28),
