@@ -1,13 +1,17 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/failures.dart';
 import '../../../../core/usecases/usecase.dart';
 import '../../domain/usecases/redeem_invite_usecase.dart';
 import '../../domain/usecases/request_location_usecase.dart';
+import '../../domain/usecases/restore_session_usecase.dart';
 import '../../domain/usecases/save_profile_setup_usecase.dart';
 import '../../domain/usecases/send_email_code_usecase.dart';
 import '../../domain/usecases/sign_in_usecase.dart';
 import '../../domain/usecases/sign_up_usecase.dart';
+import '../../domain/usecases/upload_profile_photo_usecase.dart';
 import '../../domain/usecases/verify_email_code_usecase.dart';
+import '../../domain/usecases/verify_email_link_usecase.dart';
 import 'auth_onboarding_event.dart';
 import 'auth_onboarding_state.dart';
 
@@ -21,12 +25,18 @@ class AuthOnboardingBloc
     required this._redeemInviteUseCase,
     required this._saveProfileSetupUseCase,
     required this._requestLocationUseCase,
+    this._verifyEmailLinkUseCase,
+    this._restoreSessionUseCase,
+    this._uploadProfilePhotoUseCase,
   }) : super(const AuthOnboardingInitial()) {
     on<SignInSubmitted>(_onSignInSubmitted);
     on<EmailCodeRequested>(_onEmailCodeRequested);
     on<EmailCodeVerified>(_onEmailCodeVerified);
+    on<EmailLinkVerified>(_onEmailLinkVerified);
+    on<SessionRestoreRequested>(_onSessionRestoreRequested);
     on<SignUpSubmitted>(_onSignUpSubmitted);
     on<InviteCodeRedeemed>(_onInviteCodeRedeemed);
+    on<ProfilePhotoUploadRequested>(_onProfilePhotoUploadRequested);
     on<ProfileSetupSaved>(_onProfileSetupSaved);
     on<LocationPermissionRequested>(_onLocationPermissionRequested);
   }
@@ -38,6 +48,19 @@ class AuthOnboardingBloc
   final RedeemInviteUseCase _redeemInviteUseCase;
   final SaveProfileSetupUseCase _saveProfileSetupUseCase;
   final RequestLocationUseCase _requestLocationUseCase;
+  final VerifyEmailLinkUseCase? _verifyEmailLinkUseCase;
+  final RestoreSessionUseCase? _restoreSessionUseCase;
+  final UploadProfilePhotoUseCase? _uploadProfilePhotoUseCase;
+
+  void _emitFailure(Emitter<AuthOnboardingState> emit, Failure failure) {
+    if (failure is AuthFailure && failure.isBlocked) {
+      emit(AuthAccountBlockedState(failure.message));
+      return;
+    }
+    final retryAfter =
+        failure is ServerFailure ? failure.retryAfterSeconds : null;
+    emit(AuthOnboardingError(failure.message, retryAfterSeconds: retryAfter));
+  }
 
   Future<void> _onSignInSubmitted(
     SignInSubmitted event,
@@ -48,7 +71,7 @@ class AuthOnboardingBloc
       SignInParams(email: event.email, password: event.password),
     );
     result.fold(
-      (failure) => emit(AuthOnboardingError(failure.message)),
+      (failure) => _emitFailure(emit, failure),
       (user) => emit(AuthAuthenticatedState(user)),
     );
   }
@@ -66,8 +89,13 @@ class AuthOnboardingBloc
       ),
     );
     result.fold(
-      (failure) => emit(AuthOnboardingError(failure.message)),
-      (_) => emit(EmailCodeSentState(email: event.email)),
+      (failure) => _emitFailure(emit, failure),
+      (cooldownSeconds) => emit(
+        EmailCodeSentState(
+          email: event.email,
+          cooldownSeconds: cooldownSeconds,
+        ),
+      ),
     );
   }
 
@@ -80,8 +108,42 @@ class AuthOnboardingBloc
       VerifyEmailCodeParams(email: event.email, code: event.code),
     );
     result.fold(
-      (failure) => emit(AuthOnboardingError(failure.message)),
+      (failure) => _emitFailure(emit, failure),
       (user) => emit(AuthAuthenticatedState(user)),
+    );
+  }
+
+  Future<void> _onEmailLinkVerified(
+    EmailLinkVerified event,
+    Emitter<AuthOnboardingState> emit,
+  ) async {
+    final useCase = _verifyEmailLinkUseCase;
+    if (useCase == null) return;
+    emit(const AuthOnboardingLoading());
+    final result = await useCase(event.token);
+    result.fold(
+      (failure) => _emitFailure(emit, failure),
+      (user) => emit(AuthAuthenticatedState(user)),
+    );
+  }
+
+  Future<void> _onSessionRestoreRequested(
+    SessionRestoreRequested event,
+    Emitter<AuthOnboardingState> emit,
+  ) async {
+    final useCase = _restoreSessionUseCase;
+    if (useCase == null) return;
+    emit(const AuthOnboardingLoading());
+    final result = await useCase(const NoParams());
+    result.fold(
+      (failure) => _emitFailure(emit, failure),
+      (user) {
+        if (user != null) {
+          emit(AuthAuthenticatedState(user));
+        } else {
+          emit(const AuthOnboardingInitial());
+        }
+      },
     );
   }
 
@@ -99,7 +161,7 @@ class AuthOnboardingBloc
       ),
     );
     result.fold(
-      (failure) => emit(AuthOnboardingError(failure.message)),
+      (failure) => _emitFailure(emit, failure),
       (user) => emit(AuthAuthenticatedState(user)),
     );
   }
@@ -116,6 +178,25 @@ class AuthOnboardingBloc
     );
   }
 
+  Future<void> _onProfilePhotoUploadRequested(
+    ProfilePhotoUploadRequested event,
+    Emitter<AuthOnboardingState> emit,
+  ) async {
+    final useCase = _uploadProfilePhotoUseCase;
+    if (useCase == null) return;
+    emit(const AuthOnboardingLoading());
+    final result = await useCase(
+      UploadProfilePhotoParams(
+        filePath: event.filePath,
+        fileName: event.fileName,
+      ),
+    );
+    result.fold(
+      (failure) => _emitFailure(emit, failure),
+      (status) => emit(ProfilePhotoUploadedState(status)),
+    );
+  }
+
   Future<void> _onProfileSetupSaved(
     ProfileSetupSaved event,
     Emitter<AuthOnboardingState> emit,
@@ -125,13 +206,15 @@ class AuthOnboardingBloc
       SaveProfileSetupParams(
         name: event.name,
         age: event.age,
+        dateOfBirth: event.dateOfBirth,
         vibes: event.vibes,
         hereFor: event.hereFor,
         bio: event.bio,
+        acceptedTermsAt: event.acceptedTermsAt,
       ),
     );
     result.fold(
-      (failure) => emit(AuthOnboardingError(failure.message)),
+      (failure) => _emitFailure(emit, failure),
       (user) => emit(ProfileSetupCompletedState(user)),
     );
   }

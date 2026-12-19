@@ -40,16 +40,18 @@ class NearbyBloc extends Bloc<NearbyEvent, NearbyState> {
     if (prev.discovery == null) emit(const NearbyLoading());
 
     final discoveryRes = await _getHomeDiscoveryUseCase(const NoParams());
-    final membersRes = await _getNearbyMembersUseCase(const NoParams());
+    final membersRes =
+        await _getNearbyMembersUseCase(const GetNearbyMembersParams());
 
     discoveryRes.fold(
       (f) => emit(NearbyError(f.message)),
       (discovery) {
-        membersRes.fold(
-          (f) => emit(NearbyError(f.message)),
-          (members) => emit(
-            prev.copyWith(discovery: discovery, members: members),
-          ),
+        final members = membersRes.fold(
+          (_) => prev.members,
+          (list) => list,
+        );
+        emit(
+          prev.copyWith(discovery: discovery, members: members),
         );
       },
     );
@@ -92,7 +94,12 @@ class NearbyBloc extends Bloc<NearbyEvent, NearbyState> {
     Emitter<NearbyState> emit,
   ) async {
     final prev = _currentLoaded;
-    final res = await _getNearbyMembersUseCase(const NoParams());
+    final res = await _getNearbyMembersUseCase(
+      GetNearbyMembersParams(
+        radiusMiles: event.radiusMiles,
+        reason: event.reason,
+      ),
+    );
     res.fold(
       (f) => emit(NearbyError(f.message)),
       (members) => emit(prev.copyWith(members: members)),
@@ -115,7 +122,12 @@ class NearbyBloc extends Bloc<NearbyEvent, NearbyState> {
       SendApproachParams(memberId: event.memberId, note: event.note),
     );
     res.fold(
-      (f) => emit(NearbyError(f.message)),
+      (f) {
+        emit(NearbyError(f.message));
+        if (prev.members.isNotEmpty || prev.discovery != null) {
+          emit(prev);
+        }
+      },
       (updated) {
         final updatedList = prev.members
             .map((m) => m.id == updated.id ? updated : m)

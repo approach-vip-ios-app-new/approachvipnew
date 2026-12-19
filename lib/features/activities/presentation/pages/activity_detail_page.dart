@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:approachable/core/config/app_config.dart';
+import 'package:approachable/core/di/injection_container.dart';
 import 'package:approachable/core/routing/app_routes.dart';
 import 'package:approachable/core/theme/app_colors.dart';
 import 'package:approachable/core/theme/app_typography.dart';
@@ -51,8 +53,10 @@ class ActivityDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.darkBackground,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.darkBackground,
       body: SafeArea(
         child: ResponsiveContainer(
           maxWidth: 480,
@@ -100,7 +104,10 @@ class ActivityDetailPage extends StatelessWidget {
               }
 
               final activity = state.activity;
-              final showSecret = activity.isHostedByMe ||
+              final isMock = !sl.isRegistered<AppConfig>() ||
+                  sl<AppConfig>().useMockData;
+              final showSecret = !isMock ||
+                  activity.isHostedByMe ||
                   activity.rsvpStatus == RsvpStatus.going;
 
               return ListView(
@@ -153,6 +160,31 @@ class ActivityDetailPage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (activity.category.isNotEmpty) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.white.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: AppColors.white.withValues(alpha: 0.2),
+                              ),
+                            ),
+                            child: Text(
+                              activity.category,
+                              style: AppTypography.body(
+                                color: AppColors.cream,
+                              ).copyWith(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                        ],
                         Text(
                           activity.title,
                           style: AppTypography.pageTitle(
@@ -170,7 +202,19 @@ class ActivityDetailPage extends StatelessWidget {
                         ],
                         const SizedBox(height: 8),
                         Text(
-                          '${activity.startsAtLabel} · ${activity.area}, ${activity.city}',
+                          [
+                            if (activity.startsAtLabel.isNotEmpty)
+                              activity.startsAtLabel,
+                            if (activity.area.isNotEmpty &&
+                                activity.city.isNotEmpty &&
+                                activity.area.toLowerCase() !=
+                                    activity.city.toLowerCase())
+                              '${activity.area}, ${activity.city}'
+                            else if (activity.area.isNotEmpty)
+                              activity.area
+                            else if (activity.city.isNotEmpty)
+                              activity.city,
+                          ].join(' · '),
                           style: AppTypography.body(color: AppColors.mute),
                         ),
                         const SizedBox(height: 18),
@@ -243,22 +287,72 @@ class ActivityDetailPage extends StatelessWidget {
                               color: AppColors.white.withValues(alpha: 0.2),
                             ),
                           ),
-                          child: Text(
-                            showSecret && activity.secretAddress.isNotEmpty
-                                ? 'Address: ${activity.secretAddress}${activity.hostNotes.isNotEmpty ? ' · ${activity.hostNotes}' : ''}'
-                                : 'Exact address is shared with approved guests.',
-                            style: AppTypography.body(color: AppColors.cream)
-                                .copyWith(fontSize: 13),
-                          ),
+                          child: showSecret && activity.secretAddress.isNotEmpty
+                              ? Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const Padding(
+                                          padding: EdgeInsets.only(top: 2),
+                                          child: Icon(
+                                            CupertinoIcons.location_solid,
+                                            size: 14,
+                                            color: AppColors.mute,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            activity.secretAddress,
+                                            style: AppTypography.body(
+                                              color: AppColors.cream,
+                                            ).copyWith(fontSize: 13),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    if (activity.hostNotes.isNotEmpty) ...[
+                                      const SizedBox(height: 10),
+                                      const Divider(
+                                        height: 1,
+                                        color: AppColors.darkBorder,
+                                      ),
+                                      const SizedBox(height: 10),
+                                      for (final line in activity.hostNotes
+                                          .split('\n')
+                                          .where((l) => l.trim().isNotEmpty))
+                                        Padding(
+                                          padding:
+                                              const EdgeInsets.only(bottom: 4),
+                                          child: Text(
+                                            line,
+                                            style: AppTypography.body(
+                                              color: AppColors.cream,
+                                            ).copyWith(fontSize: 13),
+                                          ),
+                                        ),
+                                    ],
+                                  ],
+                                )
+                              : Text(
+                                  'Exact address is shared with approved guests.',
+                                  style:
+                                      AppTypography.body(color: AppColors.cream)
+                                          .copyWith(fontSize: 13),
+                                ),
                         ),
                         const SizedBox(height: 14),
-                        Text(
-                          'Capacity · ${activity.capacity} · ${activity.requiresApproval ? 'Host approval required' : 'Open to members'}',
-                          style: AppTypography.body(color: AppColors.mute)
-                              .copyWith(fontSize: 13),
-                        ),
-                        const SizedBox(height: 24),
-                        if (activity.isHostedByMe) ...[
+                        if (isMock) ...[
+                          Text(
+                            'Capacity · ${activity.capacity} · ${activity.requiresApproval ? 'Host approval required' : 'Open to members'}',
+                            style: AppTypography.body(color: AppColors.mute)
+                                .copyWith(fontSize: 13),
+                          ),
+                          const SizedBox(height: 24),
+                          if (activity.isHostedByMe) ...[
                           AppButton(
                             label: 'Edit event',
                             variant: AppButtonVariant.green,
@@ -342,6 +436,7 @@ class ActivityDetailPage extends StatelessWidget {
                                       ),
                                     ),
                           ),
+                        ],
                       ],
                     ),
                   ),
@@ -351,6 +446,7 @@ class ActivityDetailPage extends StatelessWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }

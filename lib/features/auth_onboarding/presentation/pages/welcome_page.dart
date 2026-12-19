@@ -37,11 +37,16 @@ class WelcomePage extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      'Approachable',
-                      style: AppTypography.wordmark(
-                        fontSize: 52,
-                        color: AppColors.cream,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'Approachable',
+                        maxLines: 1,
+                        softWrap: false,
+                        style: AppTypography.wordmark(
+                          fontSize: 52,
+                          color: AppColors.cream,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 28),

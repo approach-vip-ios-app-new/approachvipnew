@@ -8,11 +8,38 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/shared_widgets.dart';
 import '../../domain/entities/nearby_member.dart';
 import '../bloc/nearby_bloc.dart';
+import '../bloc/nearby_event.dart';
 import '../bloc/nearby_state.dart';
 
 /// People nearby 2-column grid ported from `ScanScreen(results: true)`.
-class ScanResultsPage extends StatelessWidget {
+class ScanResultsPage extends StatefulWidget {
   const ScanResultsPage({super.key});
+
+  @override
+  State<ScanResultsPage> createState() => _ScanResultsPageState();
+}
+
+class _ScanResultsPageState extends State<ScanResultsPage> {
+  double _selectedRadius = 1.0;
+  String? _selectedReason;
+
+  static const _radii = [0.5, 1.0, 2.0];
+  static const _reasons = [
+    (value: null, label: 'All'),
+    (value: 'coffee', label: 'Coffee'),
+    (value: 'drinks', label: 'Drinks'),
+    (value: 'workout', label: 'Workout'),
+    (value: 'work', label: 'Work'),
+  ];
+
+  void _applyFilters() {
+    context.read<NearbyBloc>().add(
+          NearbyMembersRequested(
+            radiusMiles: _selectedRadius,
+            reason: _selectedReason,
+          ),
+        );
+  }
 
   static LinearGradient _gradientFor(int index) {
     return switch (index % 6) {
@@ -57,6 +84,42 @@ class ScanResultsPage extends StatelessWidget {
                     style: AppTypography.pageTitle(
                       fontSize: 36,
                       color: AppColors.cream,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final r in _radii) ...[
+                          _FilterPill(
+                            label: '${r == 1.0 ? '1' : r} mi',
+                            selected: _selectedRadius == r,
+                            onTap: () {
+                              setState(() => _selectedRadius = r);
+                              _applyFilters();
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        Container(
+                          width: 1,
+                          height: 20,
+                          color: AppColors.white.withValues(alpha: 0.25),
+                          margin: const EdgeInsets.only(right: 8),
+                        ),
+                        for (final item in _reasons) ...[
+                          _FilterPill(
+                            label: item.label,
+                            selected: _selectedReason == item.value,
+                            onTap: () {
+                              setState(() => _selectedReason = item.value);
+                              _applyFilters();
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                      ],
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -150,6 +213,47 @@ class ScanResultsPage extends StatelessWidget {
   }
 }
 
+class _FilterPill extends StatelessWidget {
+  const _FilterPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.cream
+              : Colors.black.withValues(alpha: 0.28),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected
+                ? AppColors.cream
+                : AppColors.white.withValues(alpha: 0.22),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? AppColors.green : AppColors.cream,
+            fontWeight: FontWeight.w600,
+            fontSize: 12,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _MemberGridCard extends StatelessWidget {
   const _MemberGridCard({
     required this.member,
@@ -200,22 +304,27 @@ class _MemberGridCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   Text(
-                    '${member.name.split(' ').first}, ${member.age}',
+                    member.age > 0
+                        ? '${member.name.split(' ').first}, ${member.age}'
+                        : member.name.split(' ').first,
                     style: AppTypography.body(color: AppColors.white).copyWith(
                       fontWeight: FontWeight.w600,
                       fontSize: 15,
                     ),
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    subtitleOverride ?? member.bio,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: AppColors.white.withValues(alpha: 0.8),
-                      fontSize: 11.5,
+                  if (subtitleOverride != null &&
+                      subtitleOverride!.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitleOverride!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppColors.white.withValues(alpha: 0.8),
+                        fontSize: 11.5,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),

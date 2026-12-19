@@ -5,13 +5,13 @@ import '../../../../core/error/failures.dart';
 import '../../../../core/usecases/usecase.dart';
 import '../repositories/auth_onboarding_repository.dart';
 
-class SendEmailCodeUseCase implements UseCase<void, SendEmailCodeParams> {
+class SendEmailCodeUseCase implements UseCase<int, SendEmailCodeParams> {
   const SendEmailCodeUseCase(this._repository);
 
   final AuthOnboardingRepository _repository;
 
   @override
-  Future<Either<Failure, void>> call(SendEmailCodeParams params) {
+  Future<Either<Failure, int>> call(SendEmailCodeParams params) {
     return _repository.sendEmailCode(
       email: params.email,
       name: params.name,

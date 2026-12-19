@@ -85,7 +85,14 @@ class ConnectionStatusPage extends StatelessWidget {
                   if (!isSent) ...[
                     AppButton(
                       label: 'Send a Message',
-                      onPressed: () => context.go('/chat/${chatId ?? 'c1'}'),
+                      onPressed: () {
+                        final id = chatId?.trim() ?? '';
+                        if (id.isNotEmpty) {
+                          context.go('/chat/$id');
+                        } else {
+                          context.go(AppRoutes.chats);
+                        }
+                      },
                     ),
                     const SizedBox(height: 12),
                   ],

@@ -40,7 +40,10 @@ class ActivitiesBloc extends Bloc<ActivitiesEvent, ActivitiesState> {
     ActivitiesRequested event,
     Emitter<ActivitiesState> emit,
   ) async {
-    emit(const ActivitiesLoading());
+    final prev = state;
+    if (prev is! ActivitiesLoaded) {
+      emit(const ActivitiesLoading());
+    }
     final result = await _getActivities(NoParams());
     result.fold(
       (failure) => emit(ActivitiesError(failure.message)),
@@ -49,6 +52,10 @@ class ActivitiesBloc extends Bloc<ActivitiesEvent, ActivitiesState> {
           activities: bundle.activities,
           partnerSpots: bundle.partnerSpots,
           popularCafes: bundle.popularCafes,
+          selectedCategory:
+              prev is ActivitiesLoaded ? prev.selectedCategory : 'All',
+          selectedCity:
+              prev is ActivitiesLoaded ? prev.selectedCity : 'All cities',
         ),
       ),
     );

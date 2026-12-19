@@ -8,6 +8,7 @@ abstract final class AppRoutes {
   static const String signUp = '/sign-up';
   static const String profileSetup = '/profile-setup';
   static const String locationPermission = '/permissions';
+  static const String accountBlocked = '/account-blocked';
 
   // Main 5-Tab Shell
   static const String nearby = '/nearby';

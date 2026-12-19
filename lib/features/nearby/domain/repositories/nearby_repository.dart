@@ -19,7 +19,10 @@ class HomeDiscoveryData {
 
 abstract interface class NearbyRepository {
   Future<Either<Failure, HomeDiscoveryData>> getHomeDiscovery();
-  Future<Either<Failure, List<NearbyMember>>> getNearbyMembers();
+  Future<Either<Failure, List<NearbyMember>>> getNearbyMembers({
+    double? radiusMiles,
+    String? reason,
+  });
   Future<Either<Failure, NearbyMember>> getMemberById(String id);
   Future<Either<Failure, NearbyMember>> sendApproach({
     required String memberId,

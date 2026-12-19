@@ -26,32 +26,40 @@ class ChatThread extends Equatable {
     required this.id,
     required this.title,
     required this.subtitle,
+    this.otherMemberId,
     this.initials = '',
     this.gradientIndex = 0,
     this.kind = ChatKind.direct,
     this.messages = const [],
+    this.unreadCount = 0,
   });
 
   final String id;
   final String title;
   final String subtitle;
+  final String? otherMemberId;
   final String initials;
   final int gradientIndex;
   final ChatKind kind;
   final List<ChatMessage> messages;
+  final int unreadCount;
 
   ChatThread copyWith({
     String? subtitle,
+    String? otherMemberId,
     List<ChatMessage>? messages,
+    int? unreadCount,
   }) {
     return ChatThread(
       id: id,
       title: title,
       subtitle: subtitle ?? this.subtitle,
+      otherMemberId: otherMemberId ?? this.otherMemberId,
       initials: initials,
       gradientIndex: gradientIndex,
       kind: kind,
       messages: messages ?? this.messages,
+      unreadCount: unreadCount ?? this.unreadCount,
     );
   }
 
@@ -60,9 +68,11 @@ class ChatThread extends Equatable {
         id,
         title,
         subtitle,
+        otherMemberId,
         initials,
         gradientIndex,
         kind,
         messages,
+        unreadCount,
       ];
 }

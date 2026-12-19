@@ -17,9 +17,11 @@ class SaveProfileSetupUseCase
     return _repository.saveProfileSetup(
       name: params.name,
       age: params.age,
+      dateOfBirth: params.dateOfBirth,
       vibes: params.vibes,
       hereFor: params.hereFor,
       bio: params.bio,
+      acceptedTermsAt: params.acceptedTermsAt,
     );
   }
 }
@@ -28,17 +30,29 @@ class SaveProfileSetupParams extends Equatable {
   const SaveProfileSetupParams({
     required this.name,
     required this.age,
+    this.dateOfBirth,
     required this.vibes,
     required this.hereFor,
     required this.bio,
+    this.acceptedTermsAt,
   });
 
   final String name;
   final int age;
+  final String? dateOfBirth;
   final List<String> vibes;
   final List<String> hereFor;
   final String bio;
+  final String? acceptedTermsAt;
 
   @override
-  List<Object?> get props => [name, age, vibes, hereFor, bio];
+  List<Object?> get props => [
+        name,
+        age,
+        dateOfBirth,
+        vibes,
+        hereFor,
+        bio,
+        acceptedTermsAt,
+      ];
 }

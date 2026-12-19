@@ -10,7 +10,7 @@ abstract interface class AuthOnboardingRepository {
     required String password,
   });
 
-  Future<Either<Failure, void>> sendEmailCode({
+  Future<Either<Failure, int>> sendEmailCode({
     required String email,
     String? name,
     String? inviteCode,
@@ -21,6 +21,10 @@ abstract interface class AuthOnboardingRepository {
     required String code,
   });
 
+  Future<Either<Failure, OnboardingUser>> verifyEmailLink(String token);
+
+  Future<Either<Failure, OnboardingUser?>> restoreSessionOnLaunch();
+
   Future<Either<Failure, OnboardingUser>> signUpWithPassword({
     required String name,
     required String email,
@@ -30,13 +34,23 @@ abstract interface class AuthOnboardingRepository {
 
   Future<Either<Failure, OnboardingUser>> redeemInviteCode(String code);
 
+  Future<Either<Failure, String>> uploadProfilePhoto({
+    required String filePath,
+    String? fileName,
+  });
+
   Future<Either<Failure, OnboardingUser>> saveProfileSetup({
     required String name,
     required int age,
+    String? dateOfBirth,
     required List<String> vibes,
     required List<String> hereFor,
     required String bio,
+    String? acceptedTermsAt,
   });
 
-  Future<Either<Failure, OnboardingUser>> requestLocationPermission();
+  Future<Either<Failure, OnboardingUser>> requestLocationPermission({
+    double? lat,
+    double? lng,
+  });
 }

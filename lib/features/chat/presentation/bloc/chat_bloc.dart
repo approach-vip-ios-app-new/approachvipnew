@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:approachable/core/usecases/usecase.dart';
+import 'package:approachable/features/chat/domain/entities/chat_thread.dart';
 import 'package:approachable/features/chat/domain/usecases/get_chat_thread_usecase.dart';
 import 'package:approachable/features/chat/domain/usecases/get_chats_usecase.dart';
 import 'package:approachable/features/chat/domain/usecases/send_chat_message_usecase.dart';
@@ -17,6 +18,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     on<ChatSearchChanged>(_onChatSearchChanged);
     on<ChatThreadRequested>(_onChatThreadRequested);
     on<ChatMessageSent>(_onChatMessageSent);
+    on<ChatIncomingMessageReceived>(_onIncomingMessageReceived);
   }
 
   final GetChatsUseCase _getChats;
@@ -27,7 +29,9 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     ChatsRequested event,
     Emitter<ChatState> emit,
   ) async {
-    emit(const ChatLoading());
+    if (state is! ChatsLoaded) {
+      emit(const ChatLoading());
+    }
     final result = await _getChats(NoParams());
     result.fold(
       (failure) => emit(ChatError(failure.message)),
@@ -49,7 +53,12 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     ChatThreadRequested event,
     Emitter<ChatState> emit,
   ) async {
-    emit(const ChatLoading());
+    final current = state;
+    final alreadyShowingThread =
+        current is ChatThreadLoaded && current.thread.id == event.chatId;
+    if (!alreadyShowingThread) {
+      emit(const ChatLoading());
+    }
     final result = await _getChatThread(event.chatId);
     result.fold(
       (failure) => emit(ChatError(failure.message)),
@@ -70,6 +79,34 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     result.fold(
       (failure) => emit(ChatError(failure.message)),
       (updatedThread) => emit(ChatThreadLoaded(updatedThread)),
+    );
+  }
+
+  void _onIncomingMessageReceived(
+    ChatIncomingMessageReceived event,
+    Emitter<ChatState> emit,
+  ) {
+    final current = state;
+    if (current is! ChatThreadLoaded) return;
+    if (current.thread.id != event.connectionId) return;
+    if (event.id.isNotEmpty &&
+        current.thread.messages.any((m) => m.id == event.id)) {
+      return;
+    }
+
+    final incoming = ChatMessage(
+      id: event.id,
+      senderName: event.fromMe ? 'You' : current.thread.title,
+      body: event.body,
+      isMine: event.fromMe,
+      timestampLabel: event.createdAt,
+    );
+    emit(
+      ChatThreadLoaded(
+        current.thread.copyWith(
+          messages: [...current.thread.messages, incoming],
+        ),
+      ),
     );
   }
 }

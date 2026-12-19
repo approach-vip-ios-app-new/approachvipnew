@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/config/app_config.dart';
+import '../../../../core/di/injection_container.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/shared_widgets.dart';
@@ -11,8 +13,22 @@ import '../bloc/profile_event.dart';
 import '../bloc/profile_state.dart';
 
 /// Blocked members management screen (M10).
-class BlockedMembersPage extends StatelessWidget {
+class BlockedMembersPage extends StatefulWidget {
   const BlockedMembersPage({super.key});
+
+  @override
+  State<BlockedMembersPage> createState() => _BlockedMembersPageState();
+}
+
+class _BlockedMembersPageState extends State<BlockedMembersPage> {
+  @override
+  void initState() {
+    super.initState();
+    final isMock = !sl.isRegistered<AppConfig>() || sl<AppConfig>().useMockData;
+    if (!isMock) {
+      context.read<ProfileBloc>().add(const ProfileLoadedRequested());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

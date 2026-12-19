@@ -18,12 +18,16 @@ final class AuthOnboardingLoading extends AuthOnboardingState {
 }
 
 final class EmailCodeSentState extends AuthOnboardingState {
-  const EmailCodeSentState({required this.email});
+  const EmailCodeSentState({
+    required this.email,
+    this.cooldownSeconds = 60,
+  });
 
   final String email;
+  final int cooldownSeconds;
 
   @override
-  List<Object?> get props => [email];
+  List<Object?> get props => [email, cooldownSeconds];
 }
 
 final class InviteRedeemedState extends AuthOnboardingState {
@@ -44,6 +48,15 @@ final class AuthAuthenticatedState extends AuthOnboardingState {
   List<Object?> get props => [user];
 }
 
+final class ProfilePhotoUploadedState extends AuthOnboardingState {
+  const ProfilePhotoUploadedState(this.photoStatus);
+
+  final String photoStatus;
+
+  @override
+  List<Object?> get props => [photoStatus];
+}
+
 final class ProfileSetupCompletedState extends AuthOnboardingState {
   const ProfileSetupCompletedState(this.user);
 
@@ -62,11 +75,24 @@ final class LocationPermissionGrantedState extends AuthOnboardingState {
   List<Object?> get props => [user];
 }
 
-final class AuthOnboardingError extends AuthOnboardingState {
-  const AuthOnboardingError(this.message);
+final class AuthAccountBlockedState extends AuthOnboardingState {
+  const AuthAccountBlockedState(this.message);
 
   final String message;
 
   @override
   List<Object?> get props => [message];
+}
+
+final class AuthOnboardingError extends AuthOnboardingState {
+  const AuthOnboardingError(
+    this.message, {
+    this.retryAfterSeconds,
+  });
+
+  final String message;
+  final int? retryAfterSeconds;
+
+  @override
+  List<Object?> get props => [message, retryAfterSeconds];
 }

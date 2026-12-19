@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/config/app_config.dart';
+import '../../../../core/di/injection_container.dart';
+import '../../../../core/error/failures.dart';
+import '../../../../core/network/token_provider.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../data/datasources/auth_onboarding_remote_datasource.dart';
 
 /// Swipeable 6-city welcome/splash onboarding carousel.
 /// Swiping or tapping dots switches cities; tapping the screen goes to auth/welcome.
@@ -17,6 +22,7 @@ class SplashPage extends StatefulWidget {
 class _SplashPageState extends State<SplashPage> {
   final PageController _pageController = PageController();
   int _activeIndex = 0;
+  bool _restoringSession = false;
 
   static const _cities = [
     (
@@ -49,6 +55,45 @@ class _SplashPageState extends State<SplashPage> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _restoreSessionIfAvailable();
+  }
+
+  Future<void> _restoreSessionIfAvailable() async {
+    if (sl<AppConfig>().useMockData) return;
+    final token = await sl<TokenProvider>().getIdToken();
+    if (token == null || token.isEmpty || !mounted) return;
+
+    setState(() => _restoringSession = true);
+    final result = await sl<AuthOnboardingRemoteDataSource>().createSession();
+    if (!mounted) return;
+    result.fold(
+      (failure) {
+        setState(() => _restoringSession = false);
+        if (failure is AuthFailure) {
+          if (failure.isBlocked) {
+            context.go(AppRoutes.accountBlocked, extra: failure.message);
+          }
+          // Expired/invalid token: stay on splash/login.
+          return;
+        }
+        // Transient network/server error with a saved token: keep user logged in.
+        context.go(AppRoutes.nearby);
+      },
+      (user) {
+        if (!user.inviteRedeemed) {
+          context.go(AppRoutes.inviteCode);
+        } else if (!user.onboarded) {
+          context.go(AppRoutes.profileSetup);
+        } else {
+          context.go(AppRoutes.nearby);
+        }
+      },
+    );
+  }
+
+  @override
   void dispose() {
     _pageController.dispose();
     super.dispose();
@@ -62,7 +107,10 @@ class _SplashPageState extends State<SplashPage> {
     );
   }
 
-  void _openAuth() => context.go(AppRoutes.welcome);
+  void _openAuth() {
+    if (_restoringSession) return;
+    context.go(AppRoutes.welcome);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -127,11 +175,16 @@ class _SplashPageState extends State<SplashPage> {
                             ),
                           ),
                           const SizedBox(height: 10),
-                          Text(
-                            'Approachable',
-                            style: AppTypography.wordmark(
-                              fontSize: 48,
-                              color: AppColors.white,
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'Approachable',
+                              maxLines: 1,
+                              softWrap: false,
+                              style: AppTypography.wordmark(
+                                fontSize: 48,
+                                color: AppColors.white,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 14),

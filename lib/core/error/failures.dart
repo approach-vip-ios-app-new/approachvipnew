@@ -11,7 +11,15 @@ sealed class Failure extends Equatable {
 }
 
 final class ServerFailure extends Failure {
-  const ServerFailure([super.message = 'An unexpected server error occurred.']);
+  const ServerFailure([
+    super.message = 'An unexpected server error occurred.',
+    this.retryAfterSeconds,
+  ]);
+
+  final int? retryAfterSeconds;
+
+  @override
+  List<Object?> get props => [message, retryAfterSeconds];
 }
 
 final class NetworkFailure extends Failure {
@@ -21,7 +29,17 @@ final class NetworkFailure extends Failure {
 }
 
 final class AuthFailure extends Failure {
-  const AuthFailure([super.message = 'Authentication failed.']);
+  const AuthFailure([
+    super.message = 'Authentication failed.',
+    this.isBlocked = false,
+    this.isAccountConflict = false,
+  ]);
+
+  final bool isBlocked;
+  final bool isAccountConflict;
+
+  @override
+  List<Object?> get props => [message, isBlocked, isAccountConflict];
 }
 
 final class ValidationFailure extends Failure {

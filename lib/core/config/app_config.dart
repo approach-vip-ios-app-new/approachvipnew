@@ -6,6 +6,9 @@ import 'app_flavor.dart';
 class AppConfig extends Equatable {
   const AppConfig({
     required this.flavor,
+    this.apiBaseUrl = 'https://untried-unranked-timid.ngrok-free.dev/api/v1/',
+    this.useMockData = true,
+    this.authMode = 'firebase',
     this.nearbyRadiusMiles = 1.0,
     this.proximityFeet = 200,
     this.liveDurationsMinutes = const [60, 120, 0], // 0 = until turned off
@@ -13,6 +16,9 @@ class AppConfig extends Equatable {
   });
 
   final AppFlavor flavor;
+  final String apiBaseUrl;
+  final bool useMockData;
+  final String authMode;
   final double nearbyRadiusMiles;
   final int proximityFeet;
   final List<int> liveDurationsMinutes;
@@ -20,13 +26,17 @@ class AppConfig extends Equatable {
 
   bool get isDev => flavor == AppFlavor.dev;
   bool get isProd => flavor == AppFlavor.prod;
+  bool get isLocalAuth => authMode == 'local';
 
   @override
   List<Object?> get props => [
-        flavor,
-        nearbyRadiusMiles,
-        proximityFeet,
-        liveDurationsMinutes,
-        waveDailyLimit,
-      ];
+    flavor,
+    apiBaseUrl,
+    useMockData,
+    authMode,
+    nearbyRadiusMiles,
+    proximityFeet,
+    liveDurationsMinutes,
+    waveDailyLimit,
+  ];
 }

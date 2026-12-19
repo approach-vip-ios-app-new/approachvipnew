@@ -9,6 +9,7 @@ import '../../features/activities/presentation/pages/activity_detail_page.dart';
 import '../../features/activities/presentation/pages/activity_guests_page.dart';
 import '../../features/activities/presentation/pages/host_activity_page.dart';
 import '../../features/auth_onboarding/presentation/bloc/auth_onboarding_bloc.dart';
+import '../../features/auth_onboarding/presentation/pages/blocked_account_page.dart';
 import '../../features/auth_onboarding/presentation/pages/invite_code_page.dart';
 import '../../features/auth_onboarding/presentation/pages/location_permission_page.dart';
 import '../../features/auth_onboarding/presentation/pages/profile_setup_page.dart';
@@ -27,6 +28,7 @@ import '../../features/profile/presentation/bloc/profile_bloc.dart';
 import '../../features/profile/presentation/bloc/profile_event.dart';
 import '../../features/profile/presentation/pages/blocked_members_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
+import '../../features/profile/presentation/pages/safety_report_page.dart';
 import '../../features/waves/presentation/bloc/waves_bloc.dart';
 import '../../features/waves/presentation/bloc/waves_event.dart';
 import '../../features/waves/presentation/pages/connection_status_page.dart';
@@ -90,6 +92,13 @@ abstract final class AppRouter {
               path: AppRoutes.locationPermission,
               name: 'locationPermission',
               builder: (context, state) => const LocationPermissionPage(),
+            ),
+            GoRoute(
+              path: AppRoutes.accountBlocked,
+              name: 'accountBlocked',
+              builder: (context, state) => BlockedAccountPage(
+                message: state.extra as String?,
+              ),
             ),
           ],
         ),
@@ -239,12 +248,19 @@ abstract final class AppRouter {
           path: AppRoutes.activityDetail,
           name: 'activityDetail',
           parentNavigatorKey: rootNavigatorKey,
-          builder: (context, state) {
+          pageBuilder: (context, state) {
             final id = state.pathParameters['id'] ?? 'a1';
-            return BlocProvider<ActivitiesBloc>(
-              create: (_) =>
-                  sl<ActivitiesBloc>()..add(ActivityDetailRequested(id)),
-              child: ActivityDetailPage(activityId: id),
+            return CustomTransitionPage(
+              key: state.pageKey,
+              barrierColor: AppColors.darkBackground,
+              transitionsBuilder:
+                  (context, animation, secondaryAnimation, child) =>
+                      FadeTransition(opacity: animation, child: child),
+              child: BlocProvider<ActivitiesBloc>(
+                create: (_) =>
+                    sl<ActivitiesBloc>()..add(ActivityDetailRequested(id)),
+                child: ActivityDetailPage(activityId: id),
+              ),
             );
           },
         ),
@@ -306,10 +322,13 @@ abstract final class AppRouter {
           path: AppRoutes.safetyReport,
           name: 'safetyReport',
           parentNavigatorKey: rootNavigatorKey,
-          builder: (context, state) => const _RoutePlaceholder(
-            title: 'Safety',
-            subtitle: 'Block, report & safety tips',
-          ),
+          builder: (context, state) {
+            final extra = state.extra as Map<String, dynamic>?;
+            return SafetyReportPage(
+              memberId: extra?['memberId'] as String?,
+              memberName: (extra?['memberName'] as String?) ?? 'this member',
+            );
+          },
         ),
       ],
     );

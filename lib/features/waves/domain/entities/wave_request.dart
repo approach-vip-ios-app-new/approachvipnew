@@ -10,6 +10,7 @@ class WaveRequest extends Equatable {
     required this.memberName,
     required this.memberInitials,
     required this.note,
+    this.connectionId,
     this.gradientIndex = 0,
     this.status = WaveStatus.pending,
     this.isIncoming = true,
@@ -20,17 +21,19 @@ class WaveRequest extends Equatable {
   final String memberName;
   final String memberInitials;
   final String note;
+  final String? connectionId;
   final int gradientIndex;
   final WaveStatus status;
   final bool isIncoming;
 
-  WaveRequest copyWith({WaveStatus? status}) {
+  WaveRequest copyWith({WaveStatus? status, String? connectionId}) {
     return WaveRequest(
       id: id,
       memberId: memberId,
       memberName: memberName,
       memberInitials: memberInitials,
       note: note,
+      connectionId: connectionId ?? this.connectionId,
       gradientIndex: gradientIndex,
       status: status ?? this.status,
       isIncoming: isIncoming,
@@ -44,6 +47,7 @@ class WaveRequest extends Equatable {
         memberName,
         memberInitials,
         note,
+        connectionId,
         gradientIndex,
         status,
         isIncoming,
