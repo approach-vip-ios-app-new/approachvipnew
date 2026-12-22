@@ -88,6 +88,9 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
         _hereFor
           ..clear()
           ..addAll(me.hereFor);
+        if (_bioController.text.isEmpty && me.bio.isNotEmpty) {
+          _bioController.text = me.bio;
+        }
       });
     });
   }

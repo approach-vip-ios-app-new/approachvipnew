@@ -47,17 +47,7 @@ class ProfileRepositoryImpl implements ProfileRepository {
       return meResult.fold(
         Left.new,
         (me) async {
-          final invitesResult = await _remoteDataSource.getInvites();
-          final invites = invitesResult.fold(
-            (_) => const <InviteCodeItem>[],
-            (dto) => dto.invites
-                .map((i) => InviteCodeItem(code: i.code, used: i.redeemed))
-                .toList(),
-          );
-          final referral = invitesResult.fold(
-            (_) => me.referralCode ?? '',
-            (dto) => dto.referralCode ?? me.referralCode ?? '',
-          );
+          final referral = me.referralCode ?? '';
 
           var blocked = const <BlockedMemberItem>[];
           final profileRemote = _profileRemoteDataSource;
@@ -115,7 +105,7 @@ class ProfileRepositoryImpl implements ProfileRepository {
             vibes: me.vibes,
             bio: me.bio,
             referralCode: referral,
-            invites: invites,
+            invites: const <InviteCodeItem>[],
             blockedMembers: blocked,
             onlineAllDay: _cachedProfile?.onlineAllDay ?? false,
             ghostMode: _cachedProfile?.ghostMode ?? false,

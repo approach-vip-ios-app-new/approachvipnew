@@ -1,11 +1,17 @@
+import 'dart:io';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
+import 'package:approachable/core/di/injection_container.dart';
 import 'package:approachable/core/routing/app_routes.dart';
 import 'package:approachable/core/theme/app_colors.dart';
 import 'package:approachable/core/theme/app_typography.dart';
+import 'package:approachable/core/utils/photo_cropper.dart';
+import 'package:approachable/features/activities/data/datasources/activities_remote_datasource.dart';
 import 'package:approachable/features/activities/domain/entities/activity_item.dart';
 import 'package:approachable/features/activities/presentation/bloc/activities_bloc.dart';
 import 'package:approachable/features/activities/presentation/bloc/activities_event.dart';
@@ -31,40 +37,77 @@ class _HostActivityPageState extends State<HostActivityPage> {
   final _titleController = TextEditingController();
   final _areaController = TextEditingController();
   final _addressController = TextEditingController();
-  final _notesController = TextEditingController();
-  final _capacityController = TextEditingController(text: '10');
+  final _latController = TextEditingController();
+  final _lngController = TextEditingController();
+  final _priceAmountController = TextEditingController();
+  final _priceCurrencyController = TextEditingController(text: 'USD');
+  final _priceNoteController = TextEditingController();
   final _descriptionController = TextEditingController();
+  final ImagePicker _picker = ImagePicker();
 
-  static const _cities = [
-    'Los Angeles',
-    'Washington, DC',
-    'New York',
-    'Miami',
-    'Houston',
-    'Charlotte',
+  List<({int? id, String name})> _categories = const [
+    (id: null, name: 'Hiking'),
+    (id: null, name: 'Coffee meetup'),
+    (id: null, name: 'Concert / live music'),
+    (id: null, name: 'Dinner'),
   ];
 
-  static const _categories = [
-    'Free activities',
-    'Live Music',
-    'Social',
-    'Fitness',
-    'Food & Drink',
-  ];
-
-  String _city = _cities.first;
-  String _category = _categories.first;
-  bool _requiresApproval = true;
+  int? _categoryId;
+  String _category = 'Hiking';
   DateTime _startsAt = DateTime.now().add(const Duration(days: 2));
+  DateTime? _endsAt;
+  String? _imagePath;
   bool _seededFromExisting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCategories();
+  }
+
+  Future<void> _loadCategories() async {
+    if (!sl.isRegistered<ActivitiesRemoteDataSource>()) return;
+    final res = await sl<ActivitiesRemoteDataSource>().getCategories();
+    if (!mounted) return;
+    res.fold((_) {}, (json) {
+      final raw = json['categories'] ?? json['results'];
+      if (raw is List && raw.isNotEmpty) {
+        final loaded = <({int? id, String name})>[];
+        for (final item in raw) {
+          if (item is Map<String, dynamic>) {
+            final name = (item['name'] ?? '').toString().trim();
+            final id = (item['id'] as num?)?.toInt();
+            if (name.isNotEmpty) {
+              loaded.add((id: id, name: name));
+            }
+          }
+        }
+        if (loaded.isNotEmpty) {
+          setState(() {
+            _categories = loaded;
+            final match = loaded.where((c) => c.name == _category);
+            if (match.isNotEmpty) {
+              _categoryId = match.first.id;
+            } else {
+              _category = loaded.first.name;
+              _categoryId = loaded.first.id;
+            }
+          });
+        }
+      }
+    });
+  }
 
   @override
   void dispose() {
     _titleController.dispose();
     _areaController.dispose();
     _addressController.dispose();
-    _notesController.dispose();
-    _capacityController.dispose();
+    _latController.dispose();
+    _lngController.dispose();
+    _priceAmountController.dispose();
+    _priceCurrencyController.dispose();
+    _priceNoteController.dispose();
     _descriptionController.dispose();
     super.dispose();
   }
@@ -75,13 +118,51 @@ class _HostActivityPageState extends State<HostActivityPage> {
     _titleController.text = activity.title;
     _areaController.text = activity.area;
     _addressController.text = activity.secretAddress;
-    _notesController.text = activity.hostNotes;
-    _capacityController.text = '${activity.capacity}';
     _descriptionController.text = activity.description;
-    if (_cities.contains(activity.city)) _city = activity.city;
-    if (_categories.contains(activity.category)) _category = activity.category;
-    _requiresApproval = activity.requiresApproval;
+    if (_categories.any((c) => c.name == activity.category)) {
+      _category = activity.category;
+      _categoryId =
+          _categories.firstWhere((c) => c.name == activity.category).id;
+    }
     _startsAt = activity.startsAt;
+  }
+
+  Future<void> _pickPhoto() async {
+    final picked = await _picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 85,
+      maxWidth: 2048,
+      maxHeight: 2048,
+    );
+    if (picked == null || !mounted) return;
+    final croppedPath = await cropProfilePhoto(picked.path);
+    if (croppedPath == null || !mounted) return;
+    setState(() => _imagePath = croppedPath);
+  }
+
+  Future<void> _pickEndDateTime() async {
+    final initial = _endsAt ?? _startsAt.add(const Duration(hours: 2));
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: _startsAt,
+      lastDate: _startsAt.add(const Duration(days: 7)),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initial),
+    );
+    if (time == null || !mounted) return;
+    setState(() {
+      _endsAt = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        time.hour,
+        time.minute,
+      );
+    });
   }
 
   Future<void> _pickDateTime() async {
@@ -110,31 +191,37 @@ class _HostActivityPageState extends State<HostActivityPage> {
 
   void _submit() {
     final title = _titleController.text.trim();
-    final area = _areaController.text.trim();
+    final venue = _areaController.text.trim();
     final address = _addressController.text.trim();
-    if (title.isEmpty || area.isEmpty || address.isEmpty) {
+    if (title.isEmpty || venue.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please fill in title, area, and exact address.'),
+          content: Text('Please fill in title and venue / place.'),
         ),
       );
       return;
     }
 
-    final capacity = int.tryParse(_capacityController.text.trim()) ?? 10;
     context.read<ActivitiesBloc>().add(
           ActivityHosted(
             existingId: widget.existingActivityId,
             title: title,
             category: _category,
-            city: _city,
-            area: area,
+            categoryId: _categoryId,
+            city: venue,
+            area: venue,
             startsAt: _startsAt,
+            endsAt: _endsAt,
             description: _descriptionController.text.trim(),
-            capacity: capacity.clamp(1, 1000),
-            requiresApproval: _requiresApproval,
+            capacity: 10,
+            requiresApproval: false,
             secretAddress: address,
-            hostNotes: _notesController.text.trim(),
+            lat: double.tryParse(_latController.text.trim()),
+            lng: double.tryParse(_lngController.text.trim()),
+            priceAmount: _priceAmountController.text.trim(),
+            priceCurrency: _priceCurrencyController.text.trim(),
+            priceNote: _priceNoteController.text.trim(),
+            imagePath: _imagePath,
           ),
         );
   }
@@ -196,29 +283,55 @@ class _HostActivityPageState extends State<HostActivityPage> {
                     style: AppTypography.pageTitle(fontSize: 32),
                   ),
                   const SizedBox(height: 18),
-                  Container(
-                    height: 140,
-                    decoration: BoxDecoration(
-                      color: AppColors.creamSecondary,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.line),
-                    ),
-                    child: const Center(
-                      child: Icon(
-                        CupertinoIcons.camera,
-                        size: 28,
-                        color: AppColors.mute,
+                  GestureDetector(
+                    onTap: _pickPhoto,
+                    child: Container(
+                      height: 140,
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                        color: AppColors.creamSecondary,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.line),
                       ),
+                      child: _imagePath != null
+                          ? Image.file(
+                              File(_imagePath!),
+                              fit: BoxFit.cover,
+                              width: double.infinity,
+                            )
+                          : const Center(
+                              child: Icon(
+                                CupertinoIcons.camera,
+                                size: 28,
+                                color: AppColors.mute,
+                              ),
+                            ),
                     ),
                   ),
                   const SizedBox(height: 18),
                   _FieldLabel('Title'),
                   AppTextField(
                     controller: _titleController,
-                    hintText: 'Sunset Jazz at the Courtyard',
+                    hintText: 'Sunday hike',
                   ),
                   const SizedBox(height: 14),
-                  _FieldLabel('Date and time'),
+                  _FieldLabel('Category'),
+                  _DropdownField(
+                    value: _category,
+                    items: _categories.map((c) => c.name).toList(),
+                    onChanged: (v) {
+                      final match = _categories.firstWhere(
+                        (c) => c.name == v,
+                        orElse: () => (id: null, name: v),
+                      );
+                      setState(() {
+                        _category = v;
+                        _categoryId = match.id;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  _FieldLabel('Start date and time'),
                   InkWell(
                     onTap: _pickDateTime,
                     borderRadius: BorderRadius.circular(14),
@@ -247,59 +360,133 @@ class _HostActivityPageState extends State<HostActivityPage> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  _FieldLabel('City'),
-                  _DropdownField(
-                    value: _city,
-                    items: _cities,
-                    onChanged: (v) => setState(() => _city = v),
+                  _FieldLabel('End date and time (optional)'),
+                  InkWell(
+                    onTap: _pickEndDateTime,
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      height: 52,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      decoration: BoxDecoration(
+                        color: AppColors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.line),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            _endsAt == null
+                                ? 'Select end date & time'
+                                : '${_endsAt!.day.toString().padLeft(2, '0')}-${_endsAt!.month.toString().padLeft(2, '0')}-${_endsAt!.year} · ${_endsAt!.hour.toString().padLeft(2, '0')}:${_endsAt!.minute.toString().padLeft(2, '0')}',
+                            style: AppTypography.body(
+                              color: _endsAt == null
+                                  ? AppColors.mute
+                                  : AppColors.ink,
+                            ),
+                          ),
+                          const Icon(
+                            CupertinoIcons.calendar,
+                            size: 18,
+                            color: AppColors.mute,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 14),
-                  _FieldLabel('General area'),
+                  _FieldLabel('Venue / place'),
                   AppTextField(
                     controller: _areaController,
-                    hintText: 'Silver Lake',
+                    hintText: 'Ridge Trailhead',
                   ),
                   const SizedBox(height: 14),
-                  _FieldLabel('Exact address · approved guests only'),
+                  _FieldLabel('Address (optional)'),
                   AppTextField(
                     controller: _addressController,
-                    hintText: '3612 Sunset Blvd',
-                  ),
-                  const SizedBox(height: 14),
-                  _FieldLabel('Host notes'),
-                  AppTextField(
-                    controller: _notesController,
-                    hintText: 'How to find the group',
-                  ),
-                  const SizedBox(height: 14),
-                  _FieldLabel('Capacity'),
-                  AppTextField(
-                    controller: _capacityController,
-                    keyboardType: TextInputType.number,
-                    hintText: '10',
-                  ),
-                  const SizedBox(height: 14),
-                  _FieldLabel('Category'),
-                  _DropdownField(
-                    value: _category,
-                    items: _categories,
-                    onChanged: (v) => setState(() => _category = v),
+                    hintText: 'Trail Rd, Bengaluru',
                   ),
                   const SizedBox(height: 14),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Approve each guest',
-                        style: AppTypography.body(color: AppColors.ink),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _FieldLabel('Latitude (optional)'),
+                            AppTextField(
+                              controller: _latController,
+                              hintText: 'e.g. 12.971599',
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                signed: true,
+                                decimal: true,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      Switch.adaptive(
-                        value: _requiresApproval,
-                        activeTrackColor: AppColors.green,
-                        onChanged: (val) =>
-                            setState(() => _requiresApproval = val),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _FieldLabel('Longitude (optional)'),
+                            AppTextField(
+                              controller: _lngController,
+                              hintText: 'e.g. 77.594566',
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                signed: true,
+                                decimal: true,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _FieldLabel('Price (optional)'),
+                            AppTextField(
+                              controller: _priceAmountController,
+                              hintText: '10.00',
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                decimal: true,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _FieldLabel('Currency'),
+                            AppTextField(
+                              controller: _priceCurrencyController,
+                              hintText: 'USD',
+                              textCapitalization: TextCapitalization.characters,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  _FieldLabel('Price note (optional)'),
+                  AppTextField(
+                    controller: _priceNoteController,
+                    hintText: 'Free or From \$10',
                   ),
                   const SizedBox(height: 14),
                   _FieldLabel('Description'),

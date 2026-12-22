@@ -94,10 +94,12 @@ class ApiClient {
     required String fieldName,
     required String filePath,
     String? fileName,
+    Map<String, dynamic>? fields,
     bool requiresAuth = true,
   }) async {
     Future<Response<dynamic>> send(bool forceRefresh) async {
       final formData = FormData.fromMap({
+        ...?fields,
         fieldName: await MultipartFile.fromFile(filePath, filename: fileName),
       });
       final headers = <String, dynamic>{};

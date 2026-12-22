@@ -26,14 +26,14 @@ class ChatMockDataSource {
     ),
     'support': const ChatThread(
       id: 'support',
-      title: 'Approachable',
+      title: 'Approach',
       subtitle: 'Questions & support',
       kind: ChatKind.support,
       messages: [
         ChatMessage(
           id: 'sm1',
-          senderName: 'Approachable',
-          body: 'Welcome! Ask us anything about Approachable or your account.',
+          senderName: 'Approach',
+          body: 'Welcome! Ask us anything about Approach or your account.',
           isMine: false,
           timestampLabel: 'Today',
         ),

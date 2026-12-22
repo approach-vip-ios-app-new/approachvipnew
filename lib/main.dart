@@ -7,7 +7,7 @@ Future<void> main() async {
     const AppConfig(
       flavor: AppFlavor.dev,
       useMockData: false,
-      authMode: 'local',
+      authMode: 'firebase',
     ),
   );
 }

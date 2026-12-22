@@ -41,6 +41,20 @@ class AuthOnboardingRepositoryImpl implements AuthOnboardingRepository {
   }
 
   @override
+  Future<Either<Failure, OnboardingUser>> signInWithGoogle({
+    String? inviteCode,
+  }) async {
+    if (_shouldUseRemote) {
+      return _remoteDataSource!.signInWithGoogle(inviteCode: inviteCode);
+    }
+    final user = await _dataSource.signInWithPassword(
+      email: 'google@approachable.app',
+      password: 'mock',
+    );
+    return Right(user);
+  }
+
+  @override
   Future<Either<Failure, int>> sendEmailCode({
     required String email,
     String? name,
@@ -114,9 +128,6 @@ class AuthOnboardingRepositoryImpl implements AuthOnboardingRepository {
     required String password,
     String? inviteCode,
   }) async {
-    if (name.trim().isEmpty) {
-      return const Left(ValidationFailure('Enter your name.'));
-    }
     if (!email.contains('@')) {
       return const Left(ValidationFailure('Enter a valid email address.'));
     }

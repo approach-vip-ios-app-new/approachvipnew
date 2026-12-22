@@ -102,10 +102,13 @@ final class ApproachSentSuccess extends NearbyState {
 }
 
 final class NearbyError extends NearbyState {
-  const NearbyError(this.message);
+  const NearbyError(this.message, {this.reason});
 
   final String message;
+  final String? reason;
+
+  bool get isNotLive => reason == 'not-live';
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, reason];
 }

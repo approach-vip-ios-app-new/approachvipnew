@@ -7,6 +7,10 @@ sealed class AuthOnboardingEvent extends Equatable {
   List<Object?> get props => [];
 }
 
+final class AuthOnboardingErrorCleared extends AuthOnboardingEvent {
+  const AuthOnboardingErrorCleared();
+}
+
 final class SignInSubmitted extends AuthOnboardingEvent {
   const SignInSubmitted({required this.email, required this.password});
 
@@ -15,6 +19,15 @@ final class SignInSubmitted extends AuthOnboardingEvent {
 
   @override
   List<Object?> get props => [email, password];
+}
+
+final class GoogleSignInSubmitted extends AuthOnboardingEvent {
+  const GoogleSignInSubmitted({this.inviteCode});
+
+  final String? inviteCode;
+
+  @override
+  List<Object?> get props => [inviteCode];
 }
 
 final class EmailCodeRequested extends AuthOnboardingEvent {

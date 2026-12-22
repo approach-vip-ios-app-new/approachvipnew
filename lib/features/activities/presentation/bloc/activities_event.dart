@@ -73,6 +73,14 @@ final class ActivityHosted extends ActivitiesEvent {
     required this.requiresApproval,
     required this.secretAddress,
     this.hostNotes = '',
+    this.lat,
+    this.lng,
+    this.endsAt,
+    this.priceAmount,
+    this.priceCurrency,
+    this.priceNote,
+    this.imagePath,
+    this.categoryId,
   });
 
   final String? existingId;
@@ -86,6 +94,14 @@ final class ActivityHosted extends ActivitiesEvent {
   final bool requiresApproval;
   final String secretAddress;
   final String hostNotes;
+  final double? lat;
+  final double? lng;
+  final DateTime? endsAt;
+  final String? priceAmount;
+  final String? priceCurrency;
+  final String? priceNote;
+  final String? imagePath;
+  final int? categoryId;
 
   @override
   List<Object?> get props => [

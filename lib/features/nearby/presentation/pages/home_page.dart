@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:video_player/video_player.dart';
 
 import '../../../../core/config/app_config.dart';
 import '../../../../core/di/injection_container.dart';
@@ -77,10 +78,13 @@ class _HomePageState extends State<HomePage> {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        Image.asset(
-                          _heroAssetForCity(loaded.selectedCity),
-                          fit: BoxFit.cover,
-                        ),
+                        if (loaded.selectedCity == 'All cities')
+                          const _AllCitiesHeroVideo()
+                        else
+                          Image.asset(
+                            _heroAssetForCity(loaded.selectedCity),
+                            fit: BoxFit.cover,
+                          ),
                         const DecoratedBox(
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
@@ -224,7 +228,7 @@ class _HomePageState extends State<HomePage> {
                                   fit: BoxFit.scaleDown,
                                   alignment: Alignment.centerLeft,
                                   child: Text(
-                                    'Approachable',
+                                    'Approach',
                                     maxLines: 1,
                                     softWrap: false,
                                     style: AppTypography.wordmark(
@@ -1166,6 +1170,68 @@ class _HomeActivityCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AllCitiesHeroVideo extends StatefulWidget {
+  const _AllCitiesHeroVideo();
+
+  @override
+  State<_AllCitiesHeroVideo> createState() => _AllCitiesHeroVideoState();
+}
+
+class _AllCitiesHeroVideoState extends State<_AllCitiesHeroVideo>
+    with WidgetsBindingObserver {
+  late final VideoPlayerController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _controller = VideoPlayerController.asset(
+      'assets/videos/all_cities.mp4',
+      videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+    )
+      ..setLooping(true)
+      ..setVolume(0)
+      ..initialize().then((_) {
+        if (!mounted) return;
+        setState(() {});
+        _controller.play();
+      });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _controller.value.isInitialized &&
+        !_controller.value.isPlaying) {
+      _controller.play();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_controller.value.isInitialized) {
+      return const ColoredBox(color: AppColors.darkBackground);
+    }
+    return ClipRect(
+      child: FittedBox(
+        fit: BoxFit.cover,
+        child: SizedBox(
+          width: _controller.value.size.width,
+          height: _controller.value.size.height,
+          child: VideoPlayer(_controller),
         ),
       ),
     );

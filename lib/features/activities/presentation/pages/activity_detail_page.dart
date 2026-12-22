@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:approachable/core/config/app_config.dart';
 import 'package:approachable/core/di/injection_container.dart';
@@ -218,19 +219,49 @@ class ActivityDetailPage extends StatelessWidget {
                           style: AppTypography.body(color: AppColors.mute),
                         ),
                         const SizedBox(height: 18),
-                        Row(
-                          children: [
-                            AppAvatar(
-                              initials: activity.hostInitials,
-                              size: 42,
-                              borderWidth: 2,
-                            ),
-                            const SizedBox(width: 12),
-                            Text(
-                              'Hosted by ${activity.hostName}',
-                              style: AppTypography.body(color: AppColors.white),
-                            ),
-                          ],
+                        InkWell(
+                          onTap: (activity.hostType == 'member' &&
+                                  activity.hostId.isNotEmpty &&
+                                  activity.hostId != 'admin')
+                              ? () => context.push('/member/${activity.hostId}')
+                              : null,
+                          borderRadius: BorderRadius.circular(12),
+                          child: Row(
+                            children: [
+                              AppAvatar(
+                                initials: activity.hostInitials,
+                                imageUrl: activity.hostPhotoUrl,
+                                size: 42,
+                                borderWidth: 2,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  'Hosted by ${activity.hostName}',
+                                  style:
+                                      AppTypography.body(color: AppColors.white),
+                                ),
+                              ),
+                              if (activity.isPast)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color:
+                                        AppColors.white.withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    'Past event',
+                                    style: AppTypography.body(
+                                      color: AppColors.mute,
+                                    ).copyWith(fontSize: 11),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 16),
                         InkWell(
@@ -326,12 +357,43 @@ class ActivityDetailPage extends StatelessWidget {
                                           .where((l) => l.trim().isNotEmpty))
                                         Padding(
                                           padding:
-                                              const EdgeInsets.only(bottom: 4),
-                                          child: Text(
-                                            line,
-                                            style: AppTypography.body(
-                                              color: AppColors.cream,
-                                            ).copyWith(fontSize: 13),
+                                              const EdgeInsets.only(bottom: 6),
+                                          child: Row(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Padding(
+                                                padding:
+                                                    const EdgeInsets.only(top: 2),
+                                                child: Icon(
+                                                  line.contains('@')
+                                                      ? CupertinoIcons.mail
+                                                      : (line
+                                                                  .toLowerCase()
+                                                                  .startsWith(
+                                                                    'http',
+                                                                  ) ||
+                                                              line
+                                                                  .toLowerCase()
+                                                                  .startsWith(
+                                                                    'www.',
+                                                                  ))
+                                                          ? CupertinoIcons.globe
+                                                          : CupertinoIcons.phone,
+                                                  size: 14,
+                                                  color: AppColors.mute,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Expanded(
+                                                child: Text(
+                                                  line,
+                                                  style: AppTypography.body(
+                                                    color: AppColors.cream,
+                                                  ).copyWith(fontSize: 13),
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
                                     ],
@@ -344,6 +406,37 @@ class ActivityDetailPage extends StatelessWidget {
                                           .copyWith(fontSize: 13),
                                 ),
                         ),
+                        if (activity.mapsUrl.isNotEmpty) ...[
+                          const SizedBox(height: 14),
+                          AppButton(
+                            label: 'Open in Maps',
+                            variant: AppButtonVariant.light,
+                            onPressed: () async {
+                              final uri = Uri.tryParse(activity.mapsUrl);
+                              if (uri == null) return;
+                              try {
+                                final opened = await launchUrl(
+                                  uri,
+                                  mode: LaunchMode.externalApplication,
+                                );
+                                if (!opened) {
+                                  await launchUrl(
+                                    uri,
+                                    mode: LaunchMode.platformDefault,
+                                  );
+                                }
+                              } catch (_) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Could not open Maps.'),
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                          ),
+                        ],
                         const SizedBox(height: 14),
                         if (isMock) ...[
                           Text(

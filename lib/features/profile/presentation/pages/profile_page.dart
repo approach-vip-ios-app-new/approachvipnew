@@ -85,7 +85,8 @@ class _ProfileContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 28, 20, 110),
+      physics: const ClampingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
       children: [
         // Avatar & Name Header
         Center(
@@ -152,99 +153,45 @@ class _ProfileContent extends StatelessWidget {
                 style: AppTypography.body(color: AppColors.mute)
                     .copyWith(fontSize: 14),
               ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      profile.referralCode,
-                      style: AppTypography.inviteCode(
-                        fontSize: 15,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Copy referral code',
-                    onPressed: () => _copyText(
+              const SizedBox(height: 14),
+              SizedBox(
+                height: 44,
+                width: double.infinity,
+                child: Material(
+                  color: AppColors.ink,
+                  borderRadius: BorderRadius.circular(10),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => _copyText(
                       context,
                       profile.referralCode,
                       'Referral code copied',
                     ),
-                    icon: const Icon(
-                      CupertinoIcons.doc_on_doc,
-                      size: 18,
-                      color: AppColors.ink,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          CupertinoIcons.doc_on_doc,
+                          size: 16,
+                          color: AppColors.white,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Copy referral code',
+                          style: AppTypography.button(
+                            color: AppColors.white,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ),
             ],
           ),
         ),
         const Divider(color: AppColors.line, height: 1),
-
-        // Your Invites Section
-        const SizedBox(height: 24),
-        Text(
-          'Your invites',
-          style: AppTypography.body(color: AppColors.ink)
-              .copyWith(fontWeight: FontWeight.w600, fontSize: 14),
-        ),
-        const SizedBox(height: 8),
-        ...profile.invites.map(
-          (invite) => Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            invite.code,
-                            style: AppTypography.inviteCode(
-                              fontSize: 15,
-                              color: invite.used
-                                  ? AppColors.mute
-                                  : AppColors.ink,
-                            ).copyWith(
-                              decoration: invite.used
-                                  ? TextDecoration.lineThrough
-                                  : null,
-                            ),
-                          ),
-                          if (invite.used)
-                            Text(
-                              'Used',
-                              style: AppTypography.body(color: AppColors.mute)
-                                  .copyWith(fontSize: 12),
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (!invite.used)
-                      AppIconButton(
-                        icon: CupertinoIcons.doc_on_doc,
-                        size: 42,
-                        backgroundColor: AppColors.ink,
-                        borderColor: AppColors.ink,
-                        iconColor: AppColors.white,
-                        onPressed: () => _copyText(
-                          context,
-                          invite.code,
-                          'Invite code copied',
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const Divider(color: AppColors.line, height: 1),
-            ],
-          ),
-        ),
 
         // Settings Section
         const SizedBox(height: 28),
@@ -333,13 +280,18 @@ class _ProfileContent extends StatelessWidget {
               children: [
                 _AgeDropdownPill(
                   value: profile.minAge,
-                  items: const [18, 21, 25, 30, 35, 40],
+                  items: [for (var age = 18; age <= 65; age++) age],
                   labelBuilder: (v) => '$v',
                   onChanged: (v) {
                     if (v != null) {
-                      context
-                          .read<ProfileBloc>()
-                          .add(ApproachFiltersUpdated(minAge: v));
+                      final needsMaxAdjust =
+                          profile.maxAge != null && profile.maxAge! < v;
+                      context.read<ProfileBloc>().add(
+                            ApproachFiltersUpdated(
+                              minAge: v,
+                              maxAge: needsMaxAdjust ? v : null,
+                            ),
+                          );
                     }
                   },
                 ),
@@ -348,8 +300,14 @@ class _ProfileContent extends StatelessWidget {
                   child: Text('–', style: TextStyle(color: AppColors.ink)),
                 ),
                 _AgeDropdownPill<int?>(
-                  value: profile.maxAge,
-                  items: const [null, 25, 30, 35, 40, 50, 60],
+                  value: profile.maxAge != null &&
+                          profile.maxAge! < profile.minAge
+                      ? profile.minAge
+                      : profile.maxAge,
+                  items: [
+                    null,
+                    for (var age = profile.minAge; age <= 70; age++) age,
+                  ],
                   labelBuilder: (v) => v == null ? 'Any' : '$v',
                   onChanged: (v) => context.read<ProfileBloc>().add(
                         ApproachFiltersUpdated(
@@ -392,18 +350,6 @@ class _ProfileContent extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 18),
-        InkWell(
-          onTap: () => context.go(AppRoutes.activities),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Text(
-              'Host an activity',
-              style: AppTypography.body(color: AppColors.ink)
-                  .copyWith(fontWeight: FontWeight.w600),
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
         InkWell(
           onTap: () => NotificationSettingsSheet.show(context),
           child: Padding(
@@ -477,10 +423,6 @@ class _ProfileContent extends StatelessWidget {
       isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: AppColors.cream,
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.5 +
-            MediaQuery.viewInsetsOf(context).bottom,
-      ),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -510,12 +452,16 @@ class _AgeDropdownPill<T> extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.cream,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.line),
+        border: Border.all(
+          color: AppColors.ink.withValues(alpha: 0.35),
+          width: 1.2,
+        ),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<T>(
           value: value,
           isDense: true,
+          menuMaxHeight: 240,
           icon: const Icon(
             CupertinoIcons.chevron_down,
             size: 14,
@@ -529,7 +475,10 @@ class _AgeDropdownPill<T> extends StatelessWidget {
               .map(
                 (item) => DropdownMenuItem<T>(
                   value: item,
-                  child: Text(labelBuilder(item)),
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: Text(labelBuilder(item)),
+                  ),
                 ),
               )
               .toList(),

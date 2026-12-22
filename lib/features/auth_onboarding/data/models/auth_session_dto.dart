@@ -30,7 +30,8 @@ class VerifyEmailResponseDto {
       customToken: json['customToken'] as String? ?? '',
       isNewUser: json['isNewUser'] as bool? ?? false,
       onboarded: json['onboarded'] as bool? ?? false,
-      inviteRedeemed: json['inviteRedeemed'] as bool? ?? false,
+      inviteRedeemed:
+          (json['referralApplied'] ?? json['inviteRedeemed']) as bool? ?? false,
     );
   }
 
@@ -55,7 +56,8 @@ class AuthSessionDto {
       isNewUser: json['isNewUser'] as bool? ?? false,
       onboarded: json['onboarded'] as bool? ?? false,
       status: json['status'] as String? ?? 'active',
-      inviteRedeemed: json['inviteRedeemed'] as bool? ?? false,
+      inviteRedeemed:
+          (json['referralApplied'] ?? json['inviteRedeemed']) as bool? ?? false,
     );
   }
 
@@ -89,6 +91,7 @@ class MeProfileDto {
     this.onboarded = false,
     this.inviteRedeemed = false,
     this.referralCode,
+    this.referredByCode,
     this.name = '',
     this.age,
     this.vibes = const [],
@@ -111,8 +114,10 @@ class MeProfileDto {
       phoneNumber: json['phoneNumber'] as String?,
       status: json['status'] as String? ?? 'active',
       onboarded: json['onboarded'] as bool? ?? false,
-      inviteRedeemed: json['inviteRedeemed'] as bool? ?? false,
+      inviteRedeemed:
+          (json['referralApplied'] ?? json['inviteRedeemed']) as bool? ?? false,
       referralCode: json['referralCode'] as String?,
+      referredByCode: json['referredByCode'] as String?,
       name: json['name'] as String? ?? '',
       age: (json['age'] as num?)?.toInt(),
       vibes: (json['vibes'] as List<dynamic>?)
@@ -146,6 +151,7 @@ class MeProfileDto {
   final bool onboarded;
   final bool inviteRedeemed;
   final String? referralCode;
+  final String? referredByCode;
   final String name;
   final int? age;
   final List<String> vibes;

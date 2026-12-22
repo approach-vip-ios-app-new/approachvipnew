@@ -58,7 +58,10 @@ abstract final class ApiErrorMapper {
       case 'failed-precondition':
         return isInviteCall
             ? InviteFailure(message)
-            : ValidationFailure(message);
+            : ValidationFailure(
+                message,
+                reason: details?['reason']?.toString(),
+              );
       case 'not-found':
         return InviteFailure(message);
       case 'unauthenticated':

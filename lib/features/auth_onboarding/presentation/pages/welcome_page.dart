@@ -30,8 +30,8 @@ class WelcomePage extends StatelessWidget {
             ),
           ),
           child: SafeArea(
-            child: Center(
-              child: ResponsiveContainer(
+            child: ResponsiveContainer(
+              child: Center(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
                 child: Column(
@@ -40,7 +40,7 @@ class WelcomePage extends StatelessWidget {
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        'Approachable',
+                        'Approach',
                         maxLines: 1,
                         softWrap: false,
                         style: AppTypography.wordmark(

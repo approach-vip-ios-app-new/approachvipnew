@@ -199,6 +199,7 @@ void _registerAuthOnboarding(AppConfig config) {
         saveProfileSetupUseCase: sl(),
         uploadProfilePhotoUseCase: sl(),
         requestLocationUseCase: sl(),
+        repository: sl(),
       ),
     );
 }

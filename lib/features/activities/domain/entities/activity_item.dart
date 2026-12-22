@@ -102,6 +102,11 @@ class ActivityItem extends Equatable {
     this.rsvpStatus = RsvpStatus.none,
     this.secretAddress = '',
     this.hostNotes = '',
+    this.mapsUrl = '',
+    this.isPast = false,
+    this.isMine = false,
+    this.hostType = 'organiser',
+    this.hostPhotoUrl,
     this.guests = const [],
   });
 
@@ -122,10 +127,15 @@ class ActivityItem extends Equatable {
   final RsvpStatus rsvpStatus;
   final String secretAddress;
   final String hostNotes;
+  final String mapsUrl;
+  final bool isPast;
+  final bool isMine;
+  final String hostType;
+  final String? hostPhotoUrl;
   final List<ActivityGuest> guests;
 
   bool get isFree => category == 'Free activities';
-  bool get isHostedByMe => hostId == 'me';
+  bool get isHostedByMe => isMine || hostId == 'me';
 
   ActivityItem copyWith({
     String? title,
@@ -141,6 +151,11 @@ class ActivityItem extends Equatable {
     RsvpStatus? rsvpStatus,
     String? secretAddress,
     String? hostNotes,
+    String? mapsUrl,
+    bool? isPast,
+    bool? isMine,
+    String? hostType,
+    String? hostPhotoUrl,
     List<ActivityGuest>? guests,
   }) {
     return ActivityItem(
@@ -161,6 +176,11 @@ class ActivityItem extends Equatable {
       rsvpStatus: rsvpStatus ?? this.rsvpStatus,
       secretAddress: secretAddress ?? this.secretAddress,
       hostNotes: hostNotes ?? this.hostNotes,
+      mapsUrl: mapsUrl ?? this.mapsUrl,
+      isPast: isPast ?? this.isPast,
+      isMine: isMine ?? this.isMine,
+      hostType: hostType ?? this.hostType,
+      hostPhotoUrl: hostPhotoUrl ?? this.hostPhotoUrl,
       guests: guests ?? this.guests,
     );
   }
@@ -184,6 +204,11 @@ class ActivityItem extends Equatable {
         rsvpStatus,
         secretAddress,
         hostNotes,
+        mapsUrl,
+        isPast,
+        isMine,
+        hostType,
+        hostPhotoUrl,
         guests,
       ];
 }

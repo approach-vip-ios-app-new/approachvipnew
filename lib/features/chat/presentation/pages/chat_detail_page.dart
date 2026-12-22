@@ -223,7 +223,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
                                 switch (thread.kind) {
                                   ChatKind.direct => 'Connected',
                                   ChatKind.community => 'Community chat',
-                                  ChatKind.support => 'Approachable Support',
+                                  ChatKind.support => 'Approach Support',
                                 },
                                 style: AppTypography.body(color: AppColors.mute)
                                     .copyWith(fontSize: 12),
@@ -345,6 +345,19 @@ class _MessageBubble extends StatelessWidget {
   final ChatMessage message;
   final bool showSenderName;
 
+  String _formatTimestamp(String raw) {
+    final trimmed = raw.trim();
+    final dt = (trimmed.isEmpty || trimmed == 'Just now')
+        ? DateTime.now()
+        : DateTime.tryParse(trimmed)?.toLocal();
+    if (dt == null) return trimmed;
+    final h12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final hh = h12.toString().padLeft(2, '0');
+    final mm = dt.minute.toString().padLeft(2, '0');
+    final suffix = dt.hour >= 12 ? 'PM' : 'AM';
+    return '$hh:$mm $suffix';
+  }
+
   @override
   Widget build(BuildContext context) {
     final alignment =
@@ -378,9 +391,28 @@ class _MessageBubble extends StatelessWidget {
                   ? null
                   : Border.all(color: AppColors.line),
             ),
-            child: Text(
-              message.body,
-              style: AppTypography.body(color: fg).copyWith(fontSize: 14),
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.end,
+              spacing: 8,
+              runSpacing: 2,
+              children: [
+                Text(
+                  message.body,
+                  style: AppTypography.body(color: fg).copyWith(fontSize: 14),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 1),
+                  child: Text(
+                    _formatTimestamp(message.timestampLabel),
+                    style: AppTypography.body(
+                      color: message.isMine
+                          ? AppColors.white.withValues(alpha: 0.65)
+                          : AppColors.mute,
+                    ).copyWith(fontSize: 10.5),
+                  ),
+                ),
+              ],
             ),
           ),
         ),

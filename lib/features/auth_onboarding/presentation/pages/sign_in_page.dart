@@ -30,13 +30,22 @@ class SignInPage extends StatefulWidget {
 }
 
 class _SignInPageState extends State<SignInPage> {
-  final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _inviteController = TextEditingController();
 
   late _AuthMethod _method =
       widget.isSignUp ? _AuthMethod.code : _AuthMethod.password;
+  bool _googleLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final bloc = context.read<AuthOnboardingBloc>();
+    if (bloc.state is AuthOnboardingError) {
+      bloc.add(const AuthOnboardingErrorCleared());
+    }
+  }
   bool _codeSent = false;
   String _otpCode = '';
   int _cooldown = 0;
@@ -45,7 +54,6 @@ class _SignInPageState extends State<SignInPage> {
   @override
   void dispose() {
     _timer?.cancel();
-    _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _inviteController.dispose();
@@ -73,6 +81,9 @@ class _SignInPageState extends State<SignInPage> {
   Widget build(BuildContext context) {
     return BlocConsumer<AuthOnboardingBloc, AuthOnboardingState>(
       listener: (context, state) {
+        if (state is! AuthOnboardingLoading && _googleLoading) {
+          setState(() => _googleLoading = false);
+        }
         if (state is EmailCodeSentState) {
           setState(() => _codeSent = true);
           _startCooldown(state.cooldownSeconds);
@@ -82,10 +93,8 @@ class _SignInPageState extends State<SignInPage> {
             state.retryAfterSeconds != null) {
           _startCooldown(state.retryAfterSeconds!);
         } else if (state is AuthAuthenticatedState) {
-          if (!state.user.inviteRedeemed) {
-            context.go(AppRoutes.inviteCode);
-          } else if (widget.isSignUp || !state.user.onboarded) {
-            context.go(AppRoutes.profileSetup);
+          if (widget.isSignUp || !state.user.onboarded) {
+            context.push(AppRoutes.profileSetup);
           } else {
             context.go(AppRoutes.nearby);
           }
@@ -105,36 +114,54 @@ class _SignInPageState extends State<SignInPage> {
           backgroundColor: AppColors.cream,
           body: SafeArea(
             child: ResponsiveContainer(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: AppIconButton(
-                    icon: CupertinoIcons.back,
-                    onPressed: () => context.pop(),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: AppIconButton(
+                        icon: CupertinoIcons.back,
+                        onPressed: () {
+                          final bloc = context.read<AuthOnboardingBloc>();
+                          if (bloc.state is AuthOnboardingError) {
+                            bloc.add(const AuthOnboardingErrorCleared());
+                          }
+                          context.pop();
+                        },
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  title,
-                  style: AppTypography.pageTitle(
-                    fontSize: 38,
-                    color: AppColors.ink,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                if (_codeSent) ...[
-                  Text(
-                    'Open the sign-in link in the latest email sent to\n${_emailController.text.trim()}',
-                    style: AppTypography.body(color: AppColors.mute),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'If the email includes a code, you can enter it below.\nCheck your spam folder too.',
-                    style: AppTypography.body(color: AppColors.mute)
-                        .copyWith(fontSize: 13.5),
-                  ),
+                  Expanded(
+                    child: Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              title,
+                              textAlign: TextAlign.center,
+                              style: AppTypography.pageTitle(
+                                fontSize: 38,
+                                color: AppColors.ink,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            if (_codeSent) ...[
+                              Text(
+                                'Enter the 8-digit code sent to\n${_emailController.text.trim()}',
+                                textAlign: TextAlign.center,
+                                style: AppTypography.body(color: AppColors.mute),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                "Check your spam folder if you don't see it.",
+                                textAlign: TextAlign.center,
+                                style: AppTypography.body(color: AppColors.mute)
+                                    .copyWith(fontSize: 13.5),
+                              ),
                   const SizedBox(height: 24),
                   _OtpBoxRow(
                     enabled: !isLoading,
@@ -142,7 +169,25 @@ class _SignInPageState extends State<SignInPage> {
                   ),
                   if (error != null) ...[
                     const SizedBox(height: 12),
-                    _ErrorText(error),
+                    if (error.toLowerCase().contains('verify'))
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.green.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: AppColors.green.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        child: Text(
+                          'Verification link sent to ${_emailController.text.trim()}. Tap the link in your inbox, then tap ${widget.isSignUp ? 'Create account' : 'Sign In'} to continue.',
+                          style: AppTypography.body(color: AppColors.green)
+                              .copyWith(fontSize: 13.5, fontWeight: FontWeight.w500),
+                        ),
+                      )
+                    else
+                      _ErrorText(error),
                   ],
                   const SizedBox(height: 24),
                   _PillSubmitButton(
@@ -173,44 +218,18 @@ class _SignInPageState extends State<SignInPage> {
                         _otpCode = '';
                         _cooldown = 0;
                       });
+                      context
+                          .read<AuthOnboardingBloc>()
+                          .add(const AuthOnboardingErrorCleared());
                     },
                   ),
-                  const SizedBox(height: 12),
-                  AppButton(
-                    label: isLoading ? 'Checking…' : 'I opened the email link',
-                    onPressed: isLoading
-                        ? null
-                        : () => context.read<AuthOnboardingBloc>().add(
-                              EmailCodeVerified(
-                                email: _emailController.text,
-                                code: _otpCode.length >= 6
-                                    ? _otpCode
-                                    : '00000000',
-                              ),
-                            ),
-                  ),
                 ] else ...[
-                  if (widget.isSignUp) ...[
-                    const _FieldLabel('Referral code (optional)'),
-                    AppTextField(
-                      controller: _inviteController,
-                      textCapitalization: TextCapitalization.characters,
-                    ),
-                    const SizedBox(height: 18),
-                  ],
                   _MethodToggle(
                     selected: _method,
+                    firstLabel: 'Password',
                     onChanged: (next) => setState(() => _method = next),
                   ),
                   const SizedBox(height: 20),
-                  if (widget.isSignUp) ...[
-                    const _FieldLabel('Name'),
-                    AppTextField(
-                      controller: _nameController,
-                      textCapitalization: TextCapitalization.words,
-                    ),
-                    const SizedBox(height: 14),
-                  ],
                   const _FieldLabel('Email'),
                   AppTextField(
                     controller: _emailController,
@@ -224,13 +243,39 @@ class _SignInPageState extends State<SignInPage> {
                       obscureText: true,
                     ),
                   ],
+                  if (widget.isSignUp) ...[
+                    const SizedBox(height: 14),
+                    const _FieldLabel('Referral code (optional)'),
+                    AppTextField(
+                      controller: _inviteController,
+                      textCapitalization: TextCapitalization.characters,
+                    ),
+                  ],
                   if (error != null) ...[
                     const SizedBox(height: 12),
-                    _ErrorText(error),
+                    if (error.toLowerCase().contains('verify'))
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.green.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: AppColors.green.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        child: Text(
+                          'Verification link sent to ${_emailController.text.trim()}. Tap the link in your inbox, then tap ${widget.isSignUp ? 'Create account' : 'Sign In'} to continue.',
+                          style: AppTypography.body(color: AppColors.green)
+                              .copyWith(fontSize: 13.5, fontWeight: FontWeight.w500),
+                        ),
+                      )
+                    else
+                      _ErrorText(error),
                   ],
                   const SizedBox(height: 22),
                   AppButton(
-                    label: isLoading
+                    label: (isLoading && !_googleLoading)
                         ? 'Please wait…'
                         : _method == _AuthMethod.code
                             ? 'Send Code'
@@ -238,6 +283,25 @@ class _SignInPageState extends State<SignInPage> {
                                 ? 'Create account'
                                 : 'Sign In',
                     onPressed: isLoading ? null : () => _submit(context),
+                  ),
+                  const SizedBox(height: 12),
+                  AppButton(
+                    label: (isLoading && _googleLoading)
+                        ? 'Please wait…'
+                        : 'Continue with Google',
+                    variant: AppButtonVariant.ghost,
+                    onPressed: isLoading
+                        ? null
+                        : () {
+                            setState(() => _googleLoading = true);
+                            context.read<AuthOnboardingBloc>().add(
+                                  GoogleSignInSubmitted(
+                                    inviteCode: widget.isSignUp
+                                        ? _inviteController.text.trim()
+                                        : null,
+                                  ),
+                                );
+                          },
                   ),
                   if (!widget.isSignUp &&
                       _method == _AuthMethod.password) ...[
@@ -260,9 +324,15 @@ class _SignInPageState extends State<SignInPage> {
                   const SizedBox(height: 8),
                   Center(
                     child: TextButton(
-                      onPressed: () => context.pushReplacement(
-                        widget.isSignUp ? AppRoutes.signIn : AppRoutes.signUp,
-                      ),
+                      onPressed: () {
+                        final bloc = context.read<AuthOnboardingBloc>();
+                        if (bloc.state is AuthOnboardingError) {
+                          bloc.add(const AuthOnboardingErrorCleared());
+                        }
+                        context.push(
+                          widget.isSignUp ? AppRoutes.signIn : AppRoutes.signUp,
+                        );
+                      },
                       child: Text(
                         widget.isSignUp
                             ? 'Already a member? Sign in'
@@ -276,6 +346,11 @@ class _SignInPageState extends State<SignInPage> {
               ],
             ),
             ),
+            ),
+            ),
+            ],
+            ),
+            ),
           ),
         );
       },
@@ -286,23 +361,22 @@ class _SignInPageState extends State<SignInPage> {
     context.read<AuthOnboardingBloc>().add(
           EmailCodeRequested(
             email: _emailController.text,
-            name: widget.isSignUp ? _nameController.text : null,
             inviteCode: widget.isSignUp ? _inviteController.text : null,
           ),
         );
   }
 
   void _submit(BuildContext context) {
-    final bloc = context.read<AuthOnboardingBloc>();
     if (_method == _AuthMethod.code) {
       _requestCode(context);
       return;
     }
 
+    final bloc = context.read<AuthOnboardingBloc>();
     if (widget.isSignUp) {
       bloc.add(
         SignUpSubmitted(
-          name: _nameController.text,
+          name: '',
           email: _emailController.text,
           password: _passwordController.text,
           inviteCode: _inviteController.text,
@@ -384,13 +458,25 @@ class _OtpBoxRowState extends State<_OtpBoxRow> {
             padding: EdgeInsets.only(right: index == _length - 1 ? 0 : 6),
             child: SizedBox(
               height: 50,
-              child: TextField(
+              child: Focus(
+                onKeyEvent: (_, event) {
+                  if (event is KeyDownEvent &&
+                      event.logicalKey == LogicalKeyboardKey.backspace &&
+                      _controllers[index].text.isEmpty &&
+                      index > 0) {
+                    _controllers[index - 1].clear();
+                    _focusNodes[index - 1].requestFocus();
+                    _emitCode();
+                    return KeyEventResult.handled;
+                  }
+                  return KeyEventResult.ignored;
+                },
+                child: TextField(
                 controller: _controllers[index],
                 focusNode: _focusNodes[index],
                 enabled: widget.enabled,
                 textAlign: TextAlign.center,
                 keyboardType: TextInputType.number,
-                maxLength: 1,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 style: AppTypography.inviteCode(
                   fontSize: 18,
@@ -418,6 +504,7 @@ class _OtpBoxRowState extends State<_OtpBoxRow> {
                   ),
                 ),
                 onChanged: (value) => _handleChanged(index, value),
+              ),
               ),
             ),
           ),
@@ -505,10 +592,12 @@ class _OutlinedPillButton extends StatelessWidget {
 class _MethodToggle extends StatelessWidget {
   const _MethodToggle({
     required this.selected,
+    required this.firstLabel,
     required this.onChanged,
   });
 
   final _AuthMethod selected;
+  final String firstLabel;
   final ValueChanged<_AuthMethod> onChanged;
 
   @override
@@ -522,7 +611,7 @@ class _MethodToggle extends StatelessWidget {
       child: Row(
         children: [
           _TogglePill(
-            label: 'Sign in',
+            label: firstLabel,
             active: selected == _AuthMethod.password,
             onTap: () => onChanged(_AuthMethod.password),
           ),

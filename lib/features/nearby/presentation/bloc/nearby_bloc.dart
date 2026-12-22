@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/failures.dart';
+
 import '../../../../core/usecases/usecase.dart';
 import '../../domain/usecases/get_home_discovery_usecase.dart';
 import '../../domain/usecases/get_nearby_members_usecase.dart';
@@ -101,7 +103,12 @@ class NearbyBloc extends Bloc<NearbyEvent, NearbyState> {
       ),
     );
     res.fold(
-      (f) => emit(NearbyError(f.message)),
+      (f) => emit(
+        NearbyError(
+          f.message,
+          reason: f is ValidationFailure ? f.reason : null,
+        ),
+      ),
       (members) => emit(prev.copyWith(members: members)),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:dartz/dartz.dart';
+import 'package:geolocator/geolocator.dart';
 
 import '../../../../core/error/failures.dart';
 import '../../../../core/utils/distance_bands.dart';
@@ -102,14 +103,37 @@ class NearbyRepositoryImpl implements NearbyRepository {
             for (final item in raw)
               if (item is Map<String, dynamic>)
                 () {
-                  final dt = DateTime.tryParse(
-                        (item['startsAt'] ?? '').toString(),
-                      ) ??
-                      DateTime.now();
+                  final dt = (DateTime.tryParse(
+                            (item['startsAt'] ?? '').toString(),
+                          ) ??
+                          DateTime.now())
+                      .toLocal();
+                  final endDt = DateTime.tryParse(
+                    (item['endsAt'] ?? '').toString(),
+                  )?.toLocal();
+                  const weekdays = [
+                    'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun',
+                  ];
                   const months = [
                     'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
                     'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC',
                   ];
+                  const monthsTitle = [
+                    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+                  ];
+                  final wd = weekdays[(dt.weekday - 1).clamp(0, 6)];
+                  final mo = monthsTitle[(dt.month - 1).clamp(0, 11)];
+                  final h12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+                  final mm = dt.minute.toString().padLeft(2, '0');
+                  final ampm = dt.hour >= 12 ? 'PM' : 'AM';
+                  var dateTimeLabel = '$wd, $mo ${dt.day} · $h12:$mm $ampm';
+                  if (endDt != null) {
+                    final eh12 = endDt.hour % 12 == 0 ? 12 : endDt.hour % 12;
+                    final emm = endDt.minute.toString().padLeft(2, '0');
+                    final eampm = endDt.hour >= 12 ? 'PM' : 'AM';
+                    dateTimeLabel = '$dateTimeLabel – $eh12:$emm $eampm';
+                  }
                   final cat = item['category'];
                   return HomeActivityPreview(
                     id: (item['id'] ?? '').toString(),
@@ -118,7 +142,7 @@ class NearbyRepositoryImpl implements NearbyRepository {
                     area: (item['venueName'] ?? item['address'] ?? '').toString(),
                     dayNumber: dt.day.toString().padLeft(2, '0'),
                     monthShort: months[(dt.month - 1).clamp(0, 11)],
-                    dateTimeLabel: (item['startsAt'] ?? '').toString(),
+                    dateTimeLabel: dateTimeLabel,
                     category: cat is Map<String, dynamic>
                         ? (cat['name']?.toString() ?? 'Social')
                         : (cat?.toString() ?? 'Social'),
@@ -178,10 +202,33 @@ class NearbyRepositoryImpl implements NearbyRepository {
     String? reason,
   }) async {
     if (!_useMockData && _liveRemoteDataSource != null) {
-      final res = await _liveRemoteDataSource.getNearby(
+      var res = await _liveRemoteDataSource.getNearby(
         radiusMiles: radiusMiles,
         reason: reason,
       );
+      final noLocation = res.fold(
+        (f) => f is ValidationFailure && f.reason == 'no-location',
+        (_) => false,
+      );
+      if (noLocation) {
+        try {
+          final pos = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.medium,
+              timeLimit: Duration(seconds: 5),
+            ),
+          );
+          await _liveRemoteDataSource.updateLocation(
+            lat: pos.latitude,
+            lng: pos.longitude,
+            recordedAt: DateTime.now().toUtc().toIso8601String(),
+          );
+          res = await _liveRemoteDataSource.getNearby(
+            radiusMiles: radiusMiles,
+            reason: reason,
+          );
+        } catch (_) {}
+      }
       return res.map((json) {
         final raw = json['members'];
         if (raw is! List) return const <NearbyMember>[];

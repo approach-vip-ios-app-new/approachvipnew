@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/failures.dart';
 import '../../../../core/usecases/usecase.dart';
+import '../../domain/repositories/auth_onboarding_repository.dart';
 import '../../domain/usecases/redeem_invite_usecase.dart';
 import '../../domain/usecases/request_location_usecase.dart';
 import '../../domain/usecases/restore_session_usecase.dart';
@@ -28,8 +29,11 @@ class AuthOnboardingBloc
     this._verifyEmailLinkUseCase,
     this._restoreSessionUseCase,
     this._uploadProfilePhotoUseCase,
+    this._repository,
   }) : super(const AuthOnboardingInitial()) {
     on<SignInSubmitted>(_onSignInSubmitted);
+    on<AuthOnboardingErrorCleared>((_, emit) => emit(const AuthOnboardingInitial()));
+    on<GoogleSignInSubmitted>(_onGoogleSignInSubmitted);
     on<EmailCodeRequested>(_onEmailCodeRequested);
     on<EmailCodeVerified>(_onEmailCodeVerified);
     on<EmailLinkVerified>(_onEmailLinkVerified);
@@ -51,6 +55,7 @@ class AuthOnboardingBloc
   final VerifyEmailLinkUseCase? _verifyEmailLinkUseCase;
   final RestoreSessionUseCase? _restoreSessionUseCase;
   final UploadProfilePhotoUseCase? _uploadProfilePhotoUseCase;
+  final AuthOnboardingRepository? _repository;
 
   void _emitFailure(Emitter<AuthOnboardingState> emit, Failure failure) {
     if (failure is AuthFailure && failure.isBlocked) {
@@ -71,7 +76,33 @@ class AuthOnboardingBloc
       SignInParams(email: event.email, password: event.password),
     );
     result.fold(
-      (failure) => _emitFailure(emit, failure),
+      (failure) {
+        if (failure.message == 'Google sign-in was cancelled.') {
+          emit(const AuthOnboardingInitial());
+          return;
+        }
+        _emitFailure(emit, failure);
+      },
+      (user) => emit(AuthAuthenticatedState(user)),
+    );
+  }
+
+  Future<void> _onGoogleSignInSubmitted(
+    GoogleSignInSubmitted event,
+    Emitter<AuthOnboardingState> emit,
+  ) async {
+    final repo = _repository;
+    if (repo == null) return;
+    emit(const AuthOnboardingLoading());
+    final result = await repo.signInWithGoogle(inviteCode: event.inviteCode);
+    result.fold(
+      (failure) {
+        if (failure.message == 'Google sign-in was cancelled.') {
+          emit(const AuthOnboardingInitial());
+          return;
+        }
+        _emitFailure(emit, failure);
+      },
       (user) => emit(AuthAuthenticatedState(user)),
     );
   }
@@ -108,7 +139,13 @@ class AuthOnboardingBloc
       VerifyEmailCodeParams(email: event.email, code: event.code),
     );
     result.fold(
-      (failure) => _emitFailure(emit, failure),
+      (failure) {
+        if (failure.message == 'Google sign-in was cancelled.') {
+          emit(const AuthOnboardingInitial());
+          return;
+        }
+        _emitFailure(emit, failure);
+      },
       (user) => emit(AuthAuthenticatedState(user)),
     );
   }
@@ -122,7 +159,13 @@ class AuthOnboardingBloc
     emit(const AuthOnboardingLoading());
     final result = await useCase(event.token);
     result.fold(
-      (failure) => _emitFailure(emit, failure),
+      (failure) {
+        if (failure.message == 'Google sign-in was cancelled.') {
+          emit(const AuthOnboardingInitial());
+          return;
+        }
+        _emitFailure(emit, failure);
+      },
       (user) => emit(AuthAuthenticatedState(user)),
     );
   }
@@ -161,7 +204,13 @@ class AuthOnboardingBloc
       ),
     );
     result.fold(
-      (failure) => _emitFailure(emit, failure),
+      (failure) {
+        if (failure.message == 'Google sign-in was cancelled.') {
+          emit(const AuthOnboardingInitial());
+          return;
+        }
+        _emitFailure(emit, failure);
+      },
       (user) => emit(AuthAuthenticatedState(user)),
     );
   }

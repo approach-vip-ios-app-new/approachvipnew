@@ -36,6 +36,21 @@ class AuthOnboardingRemoteDataSource {
     }
   }
 
+  Future<Either<Failure, OnboardingUser>> signInWithGoogle({
+    String? inviteCode,
+  }) async {
+    try {
+      final user = await _authGateway.signInWithGoogle();
+      return await createSession(
+        email: user?.email ?? '',
+        name: user?.displayName,
+        inviteCode: inviteCode?.trim(),
+      );
+    } on FirebaseAuthException catch (e) {
+      return Left(_mapFirebaseAuthException(e));
+    }
+  }
+
   Future<Either<Failure, OnboardingUser>> signUpWithPassword({
     required String name,
     required String email,
@@ -50,10 +65,29 @@ class AuthOnboardingRemoteDataSource {
       await _authGateway.sendEmailVerification();
       return await createSession(
         email: email.trim(),
-        name: name.trim(),
+        name: name.trim().isNotEmpty ? name.trim() : null,
         inviteCode: inviteCode?.trim(),
       );
     } on FirebaseAuthException catch (e) {
+      if (e.code == 'email-already-in-use') {
+        try {
+          await _authGateway.signInWithEmailAndPassword(
+            email: email.trim(),
+            password: password,
+          );
+          return await createSession(
+            email: email.trim(),
+            name: name.trim(),
+            inviteCode: inviteCode?.trim(),
+          );
+        } on FirebaseAuthException catch (signInErr) {
+          if (signInErr.code == 'wrong-password' ||
+              signInErr.code == 'invalid-credential') {
+            return Left(_mapFirebaseAuthException(e));
+          }
+          return Left(_mapFirebaseAuthException(signInErr));
+        }
+      }
       return Left(_mapFirebaseAuthException(e));
     }
   }
@@ -67,7 +101,7 @@ class AuthOnboardingRemoteDataSource {
       'email': email.trim(),
       if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
       if (inviteCode != null && inviteCode.trim().isNotEmpty)
-        'inviteCode': inviteCode.trim(),
+        'referralCode': inviteCode.trim(),
     };
     final result = await _apiClient.post(
       'auth/email/send-code/',
@@ -135,7 +169,7 @@ class AuthOnboardingRemoteDataSource {
     String? inviteCode,
   }) async {
     final payload = <String, dynamic>{
-      if (inviteCode != null && inviteCode.isNotEmpty) 'inviteCode': inviteCode,
+      if (inviteCode != null && inviteCode.isNotEmpty) 'referralCode': inviteCode,
       if (name != null && name.isNotEmpty) 'name': name,
     };
     final result = await _apiClient.post(
@@ -186,7 +220,7 @@ class AuthOnboardingRemoteDataSource {
     String code,
   ) async {
     final result = await _apiClient.post(
-      'invites/redeem/',
+      'referral/apply/',
       data: {'code': code.trim().toUpperCase()},
       requiresAuth: true,
       isInviteCall: true,

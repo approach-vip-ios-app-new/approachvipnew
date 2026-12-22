@@ -10,6 +10,10 @@ abstract interface class AuthOnboardingRepository {
     required String password,
   });
 
+  Future<Either<Failure, OnboardingUser>> signInWithGoogle({
+    String? inviteCode,
+  });
+
   Future<Either<Failure, int>> sendEmailCode({
     required String email,
     String? name,

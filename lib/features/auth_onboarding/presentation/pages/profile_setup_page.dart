@@ -32,7 +32,6 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
   final Set<String> _hereFor = {};
   bool _otherOpen = false;
   String? _photoPath;
-  String? _photoStatus;
   DateTime? _dateOfBirth;
   bool _acceptedTerms = true;
   final ImagePicker _picker = ImagePicker();
@@ -69,9 +68,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
   Widget build(BuildContext context) {
     return BlocConsumer<AuthOnboardingBloc, AuthOnboardingState>(
       listener: (context, state) {
-        if (state is ProfilePhotoUploadedState) {
-          setState(() => _photoStatus = state.photoStatus);
-        } else if (state is ProfileSetupCompletedState) {
+        if (state is ProfileSetupCompletedState) {
           context.go(AppRoutes.locationPermission);
         }
       },
@@ -84,24 +81,34 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
           body: SafeArea(
             child: ResponsiveContainer(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
+                physics: MediaQuery.viewInsetsOf(context).bottom > 0
+                    ? const ClampingScrollPhysics()
+                    : const NeverScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
               children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: AppIconButton(
-                    icon: CupertinoIcons.back,
-                    onPressed: () => context.pop(),
-                  ),
+                Row(
+                  children: [
+                    AppIconButton(
+                      icon: CupertinoIcons.back,
+                      onPressed: () {
+                        if (context.canPop()) {
+                          context.pop();
+                        } else {
+                          context.go(AppRoutes.welcome);
+                        }
+                      },
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      'Your profile',
+                      style: AppTypography.pageTitle(
+                        fontSize: 32,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
-                Text(
-                  'Your profile',
-                  style: AppTypography.pageTitle(
-                    fontSize: 36,
-                    color: AppColors.ink,
-                  ),
-                ),
-                const SizedBox(height: 20),
                 Center(
                   child: Column(
                     children: [
@@ -129,14 +136,6 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                                   color: AppColors.ink,
                                 ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _photoStatus != null
-                            ? 'Photo status: $_photoStatus'
-                            : 'Tap to upload photo (JPEG/PNG/WEBP)',
-                        style: AppTypography.body(color: AppColors.mute)
-                            .copyWith(fontSize: 12),
                       ),
                     ],
                   ),
@@ -253,18 +252,28 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                 ),
                 const SizedBox(height: 12),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Checkbox.adaptive(
                       value: _acceptedTerms,
                       activeColor: AppColors.green,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
                       onChanged: (v) =>
                           setState(() => _acceptedTerms = v ?? false),
                     ),
+                    const SizedBox(width: 6),
                     Expanded(
-                      child: Text(
-                        'I accept the Terms of Service and Privacy Policy.',
-                        style: AppTypography.body(color: AppColors.mute)
-                            .copyWith(fontSize: 13),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'I accept the Terms of Service and Privacy Policy.',
+                          maxLines: 1,
+                          softWrap: false,
+                          style: AppTypography.body(color: AppColors.mute)
+                              .copyWith(fontSize: 13),
+                        ),
                       ),
                     ),
                   ],
@@ -356,12 +365,13 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
 
   Future<void> _pickDateOfBirth() async {
     final now = DateTime.now();
+    final maxDob = DateTime(now.year - 18, now.month, now.day);
     final initial = _dateOfBirth ?? DateTime(now.year - 22, now.month, now.day);
     final picked = await showDatePicker(
       context: context,
-      initialDate: initial,
+      initialDate: initial.isAfter(maxDob) ? maxDob : initial,
       firstDate: DateTime(now.year - 120),
-      lastDate: now,
+      lastDate: maxDob,
     );
     if (picked == null || !mounted) return;
     setState(() {

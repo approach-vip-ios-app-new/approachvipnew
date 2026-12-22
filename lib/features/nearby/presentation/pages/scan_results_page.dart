@@ -58,7 +58,17 @@ class _ScanResultsPageState extends State<ScanResultsPage> {
       backgroundColor: AppColors.green,
       body: SafeArea(
         child: ResponsiveContainer(
-          child: BlocBuilder<NearbyBloc, NearbyState>(
+          child: BlocConsumer<NearbyBloc, NearbyState>(
+            listener: (context, state) {
+              if (state is NearbyError && state.isNotLive && context.canPop()) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Go live first to scan nearby members.'),
+                  ),
+                );
+                context.pop();
+              }
+            },
             builder: (context, state) {
               final loaded =
                   state is NearbyLoaded ? state : const NearbyLoaded();

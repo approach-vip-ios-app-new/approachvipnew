@@ -51,7 +51,7 @@ class ApproachableApp extends StatelessWidget {
     return BlocProvider<NearbyBloc>(
       create: (_) => sl<NearbyBloc>()..add(const HomeDiscoveryRequested()),
       child: MaterialApp.router(
-        title: 'Approachable',
+        title: 'Approach',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
         routerConfig: router,

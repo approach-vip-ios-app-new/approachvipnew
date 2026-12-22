@@ -26,6 +26,14 @@ class HostActivityUseCase
       requiresApproval: params.requiresApproval,
       secretAddress: params.secretAddress,
       hostNotes: params.hostNotes,
+      lat: params.lat,
+      lng: params.lng,
+      endsAt: params.endsAt,
+      priceAmount: params.priceAmount,
+      priceCurrency: params.priceCurrency,
+      priceNote: params.priceNote,
+      imagePath: params.imagePath,
+      categoryId: params.categoryId,
     );
   }
 }
@@ -43,6 +51,14 @@ class HostActivityParams extends Equatable {
     required this.requiresApproval,
     required this.secretAddress,
     this.hostNotes = '',
+    this.lat,
+    this.lng,
+    this.endsAt,
+    this.priceAmount,
+    this.priceCurrency,
+    this.priceNote,
+    this.imagePath,
+    this.categoryId,
   });
 
   final String? existingId;
@@ -56,6 +72,14 @@ class HostActivityParams extends Equatable {
   final bool requiresApproval;
   final String secretAddress;
   final String hostNotes;
+  final double? lat;
+  final double? lng;
+  final DateTime? endsAt;
+  final String? priceAmount;
+  final String? priceCurrency;
+  final String? priceNote;
+  final String? imagePath;
+  final int? categoryId;
 
   @override
   List<Object?> get props => [

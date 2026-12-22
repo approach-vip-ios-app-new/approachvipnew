@@ -135,6 +135,14 @@ class ActivitiesBloc extends Bloc<ActivitiesEvent, ActivitiesState> {
         requiresApproval: event.requiresApproval,
         secretAddress: event.secretAddress,
         hostNotes: event.hostNotes,
+        lat: event.lat,
+        lng: event.lng,
+        endsAt: event.endsAt,
+        priceAmount: event.priceAmount,
+        priceCurrency: event.priceCurrency,
+        priceNote: event.priceNote,
+        imagePath: event.imagePath,
+        categoryId: event.categoryId,
       ),
     );
     result.fold(

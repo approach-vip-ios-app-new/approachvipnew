@@ -31,6 +31,14 @@ abstract class ActivitiesRepository {
     required bool requiresApproval,
     required String secretAddress,
     required String hostNotes,
+    double? lat,
+    double? lng,
+    DateTime? endsAt,
+    String? priceAmount,
+    String? priceCurrency,
+    String? priceNote,
+    String? imagePath,
+    int? categoryId,
   });
 
   Future<Either<Failure, ActivityItem>> cancelActivity(String activityId);

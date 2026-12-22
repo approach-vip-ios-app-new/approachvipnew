@@ -42,10 +42,7 @@ class _AppBottomNavShellState extends State<AppBottomNavShell>
             sl<BadgeCountsService>().clear();
           }
           if (sl.isRegistered<TokenProvider>()) {
-            final tp = sl<TokenProvider>();
-            if (tp is LocalTokenProvider) {
-              tp.setToken(null);
-            }
+            await sl<TokenProvider>().signOut();
           }
           if (mounted) {
             context.go(AppRoutes.welcome);

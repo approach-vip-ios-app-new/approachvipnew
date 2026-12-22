@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:approachable/core/config/app_config.dart';
-import 'package:approachable/core/di/injection_container.dart';
 import 'package:approachable/core/routing/app_routes.dart';
 import 'package:approachable/core/theme/app_colors.dart';
 import 'package:approachable/core/theme/app_typography.dart';
@@ -85,7 +83,8 @@ class ActivitiesPage extends StatelessWidget {
               }
 
               final popularCafes = state.filteredPopularCafes;
-              final activities = state.filteredActivities;
+              final activities = state.upcomingActivities;
+              final pastActivities = state.pastActivities;
               final partnerSections = [
                 for (final cat in _partnerCategories)
                   (category: cat, spots: state.partnerSpotsForCategory(cat)),
@@ -104,27 +103,26 @@ class ActivitiesPage extends StatelessWidget {
                           fontSize: 34,
                         ),
                       ),
-                      if (sl<AppConfig>().useMockData)
-                        SizedBox(
-                          width: 44,
-                          height: 44,
-                          child: Material(
-                            color: AppColors.cream,
-                            shape: const CircleBorder(),
-                            child: InkWell(
-                              onTap: () => _openAndRefresh(
-                                context,
-                                AppRoutes.hostActivity,
-                              ),
-                              customBorder: const CircleBorder(),
-                              child: const Icon(
-                                CupertinoIcons.plus,
-                                color: AppColors.ink,
-                                size: 22,
-                              ),
+                      SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Material(
+                          color: AppColors.cream,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            onTap: () => _openAndRefresh(
+                              context,
+                              AppRoutes.hostActivity,
+                            ),
+                            customBorder: const CircleBorder(),
+                            child: const Icon(
+                              CupertinoIcons.plus,
+                              color: AppColors.ink,
+                              size: 22,
                             ),
                           ),
                         ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 18),
@@ -154,7 +152,13 @@ class ActivitiesPage extends StatelessWidget {
                           ),
                           style: AppTypography.body(color: AppColors.white)
                               .copyWith(fontSize: 15),
-                          items: _cities
+                          items: <String>[
+                            ...{
+                              ..._cities,
+                              for (final a in state.activities)
+                                if (a.city.isNotEmpty) a.city,
+                            },
+                          ]
                               .map(
                                 (c) => DropdownMenuItem(
                                   value: c,
@@ -287,6 +291,42 @@ class ActivitiesPage extends StatelessWidget {
                         );
                       },
                     ),
+                  if (pastActivities.isNotEmpty) ...[
+                    const SizedBox(height: 28),
+                    Text(
+                      'Past events',
+                      style: AppTypography.pageTitle(
+                        color: AppColors.white,
+                        fontSize: 22,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: pastActivities.length,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        childAspectRatio: 0.68,
+                      ),
+                      itemBuilder: (context, index) {
+                        final activity = pastActivities[index];
+                        return Opacity(
+                          opacity: 0.72,
+                          child: _ActivityGridCard(
+                            activity: activity,
+                            onTap: () => _openAndRefresh(
+                              context,
+                              '/activities/${activity.id}',
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                 ],
               );
             },

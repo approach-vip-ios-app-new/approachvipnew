@@ -42,6 +42,12 @@ final class ActivitiesLoaded extends ActivitiesState {
     }).toList();
   }
 
+  List<ActivityItem> get upcomingActivities =>
+      filteredActivities.where((a) => !a.isPast).toList();
+
+  List<ActivityItem> get pastActivities =>
+      filteredActivities.where((a) => a.isPast).toList();
+
   List<PopularCafe> get filteredPopularCafes {
     if (selectedCategory != 'All' && selectedCategory != 'Cafés') {
       return const [];

@@ -37,7 +37,7 @@ class _InviteCodePageState extends State<InviteCodePage> {
               state.user.inviteCodes.isNotEmpty ||
               state.user.referralCode != null;
           if (alreadySignedIn) {
-            context.go(AppRoutes.profileSetup);
+            context.push(AppRoutes.profileSetup);
           } else {
             context.push(AppRoutes.signUp);
           }

@@ -82,9 +82,7 @@ class _SplashPageState extends State<SplashPage> {
         context.go(AppRoutes.nearby);
       },
       (user) {
-        if (!user.inviteRedeemed) {
-          context.go(AppRoutes.inviteCode);
-        } else if (!user.onboarded) {
+        if (!user.onboarded) {
           context.go(AppRoutes.profileSetup);
         } else {
           context.go(AppRoutes.nearby);
@@ -178,7 +176,7 @@ class _SplashPageState extends State<SplashPage> {
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(
-                              'Approachable',
+                              'Approach',
                               maxLines: 1,
                               softWrap: false,
                               style: AppTypography.wordmark(

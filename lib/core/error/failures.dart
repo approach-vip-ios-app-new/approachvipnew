@@ -43,7 +43,12 @@ final class AuthFailure extends Failure {
 }
 
 final class ValidationFailure extends Failure {
-  const ValidationFailure(super.message);
+  const ValidationFailure(super.message, {this.reason});
+
+  final String? reason;
+
+  @override
+  List<Object?> get props => [message, reason];
 }
 
 final class PermissionFailure extends Failure {
