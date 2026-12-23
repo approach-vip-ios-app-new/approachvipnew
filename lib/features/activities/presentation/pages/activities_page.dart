@@ -11,6 +11,7 @@ import 'package:approachable/features/activities/presentation/bloc/activities_bl
 import 'package:approachable/features/activities/presentation/bloc/activities_event.dart';
 import 'package:approachable/features/activities/presentation/bloc/activities_state.dart';
 import 'package:approachable/features/nearby/presentation/bloc/nearby_bloc.dart';
+import 'package:approachable/features/nearby/presentation/bloc/nearby_event.dart';
 import 'package:approachable/features/nearby/presentation/bloc/nearby_state.dart';
 import 'package:approachable/shared/widgets/app_button.dart';
 import 'package:approachable/shared/widgets/app_chip.dart';
@@ -35,6 +36,7 @@ class ActivitiesPage extends StatelessWidget {
     await context.push(location);
     if (context.mounted) {
       context.read<ActivitiesBloc>().add(const ActivitiesRequested());
+      context.read<NearbyBloc>().add(const HomeDiscoveryRequested());
     }
   }
 

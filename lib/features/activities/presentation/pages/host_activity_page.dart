@@ -193,10 +193,14 @@ class _HostActivityPageState extends State<HostActivityPage> {
     final title = _titleController.text.trim();
     final venue = _areaController.text.trim();
     final address = _addressController.text.trim();
-    if (title.isEmpty || venue.isEmpty) {
+    final lat = double.tryParse(_latController.text.trim());
+    final lng = double.tryParse(_lngController.text.trim());
+    if (title.isEmpty || venue.isEmpty || lat == null || lng == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please fill in title and venue / place.'),
+          content: Text(
+            'Please fill in title, venue / place, latitude, and longitude.',
+          ),
         ),
       );
       return;
@@ -216,8 +220,8 @@ class _HostActivityPageState extends State<HostActivityPage> {
             capacity: 10,
             requiresApproval: false,
             secretAddress: address,
-            lat: double.tryParse(_latController.text.trim()),
-            lng: double.tryParse(_lngController.text.trim()),
+            lat: lat,
+            lng: lng,
             priceAmount: _priceAmountController.text.trim(),
             priceCurrency: _priceCurrencyController.text.trim(),
             priceNote: _priceNoteController.text.trim(),
@@ -237,7 +241,11 @@ class _HostActivityPageState extends State<HostActivityPage> {
           maxWidth: 480,
           child: BlocConsumer<ActivitiesBloc, ActivitiesState>(
             listener: (context, state) {
-              if (state is ActivityHostSaved) {
+              if (state is ActivitiesError) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(state.message)),
+                );
+              } else if (state is ActivityHostSaved) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
@@ -413,7 +421,7 @@ class _HostActivityPageState extends State<HostActivityPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _FieldLabel('Latitude (optional)'),
+                            _FieldLabel('Latitude'),
                             AppTextField(
                               controller: _latController,
                               hintText: 'e.g. 12.971599',
@@ -431,7 +439,7 @@ class _HostActivityPageState extends State<HostActivityPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _FieldLabel('Longitude (optional)'),
+                            _FieldLabel('Longitude'),
                             AppTextField(
                               controller: _lngController,
                               hintText: 'e.g. 77.594566',
